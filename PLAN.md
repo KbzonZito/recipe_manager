@@ -1,6 +1,10 @@
 # Recetario: hoja de ruta
 
-> Estado: **plan aprobado, sin código** · Creado: 2026-12-20 · Siguiente: Fase 0 (esqueleto)
+> Estado: **fases 0–14 implementadas en una primera versión (0.1.0)** · Creado: 2026-12-20 · Actualizado: 2026-12-20
+>
+> Probado en el emulador (teléfono, claro/oscuro, EN/ES): calculadora, cronograma, importación por texto con conversión a métrico y °F → °C, escalado, lista de compras, temporizadores con alarma, conversor y tablas. 43 tests de `core`.
+>
+> Pendiente antes de la 1.0: vista lista + detalle en tablet (fase 14), batería de HTML guardado de 15–20 sitios (fase 8), prueba de temporizadores en One UI (fase 9), restauración de respaldo en otro equipo (fase 13), revisión con TalkBack (fase 14) y los criterios de uso real de abajo.
 > App Android para guardar, buscar e importar recetas, con una **calculadora de masas** pensada sobre todo para pizza (y pan, focaccia, pasta…), conversor de unidades, escalado de porciones, temporizadores, lista de compras, modo cocina y tablas de referencia. **Todo en sistema métrico**; las cucharadas, tazas, onzas y °F solo existen para convertirlas.
 
 Niveles de pensamiento (esfuerzo sugerido para Claude):

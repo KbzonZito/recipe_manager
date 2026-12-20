@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La copia de Google guarda ajustes, base de datos y fotos; el respaldo .zip propio es independiente -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="datastore/" />
+        <include domain="file" path="photos/" />
+        <include domain="database" path="recetas.db" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="datastore/" />
+        <include domain="file" path="photos/" />
+        <include domain="database" path="recetas.db" />
+    </device-transfer>
+</data-extraction-rules>

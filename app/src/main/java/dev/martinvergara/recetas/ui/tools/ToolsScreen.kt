@@ -1,0 +1,79 @@
+package dev.martinvergara.recetas.ui.tools
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
+import dev.martinvergara.recetas.Graph
+import dev.martinvergara.recetas.R
+import dev.martinvergara.recetas.ui.ConverterRoute
+import dev.martinvergara.recetas.ui.Navigator
+import dev.martinvergara.recetas.ui.SettingsRoute
+import dev.martinvergara.recetas.ui.TablesRoute
+import dev.martinvergara.recetas.ui.TimersRoute
+
+private data class Tool(val icon: ImageVector, val title: Int, val body: String, val route: NavKey)
+
+@Composable
+fun ToolsScreen(navigator: Navigator) {
+    val timers by remember { Graph.db.timers().observe() }.collectAsStateWithLifecycle(emptyList())
+    val tools = listOf(
+        Tool(Icons.Rounded.Timer, R.string.tool_timers, if (timers.isEmpty()) stringResource(R.string.tool_timers_body) else pluralStringResource(R.plurals.active_timers, timers.size, timers.size), TimersRoute),
+        Tool(Icons.Rounded.SwapHoriz, R.string.tool_converter, stringResource(R.string.tool_converter_body), ConverterRoute),
+        Tool(Icons.Rounded.TableChart, R.string.tool_tables, stringResource(R.string.tool_tables_body), TablesRoute),
+        Tool(Icons.Rounded.Settings, R.string.settings, stringResource(R.string.settings_body), SettingsRoute),
+    )
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(160.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Text(stringResource(R.string.tab_tools), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.statusBarsPadding().padding(bottom = 8.dp))
+        }
+        items(tools) { tool ->
+            Card(
+                onClick = { navigator.open(tool.route) },
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(tool.icon, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(tool.title), style = MaterialTheme.typography.titleMedium)
+                    Text(tool.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

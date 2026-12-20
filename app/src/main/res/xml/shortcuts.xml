@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_dough"
+        android:shortcutId="dough"
+        android:shortcutShortLabel="@string/tab_dough">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="recetario://dough"
+            android:targetClass="dev.martinvergara.recetas.MainActivity"
+            android:targetPackage="dev.martinvergara.recetas" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_timer"
+        android:shortcutId="timers"
+        android:shortcutShortLabel="@string/tool_timers">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="recetario://timers"
+            android:targetClass="dev.martinvergara.recetas.MainActivity"
+            android:targetPackage="dev.martinvergara.recetas" />
+    </shortcut>
+</shortcuts>

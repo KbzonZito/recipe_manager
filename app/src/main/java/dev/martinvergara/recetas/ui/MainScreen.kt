@@ -1,0 +1,111 @@
+package dev.martinvergara.recetas.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.outlined.Handyman
+import androidx.compose.material.icons.outlined.LocalPizza
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.rounded.Handyman
+import androidx.compose.material.icons.rounded.LocalPizza
+import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.martinvergara.recetas.Graph
+import dev.martinvergara.recetas.R
+import dev.martinvergara.recetas.settings.AppSettings
+import dev.martinvergara.recetas.ui.components.rememberHaptic
+import dev.martinvergara.recetas.ui.dough.DoughScreen
+import dev.martinvergara.recetas.ui.recipes.RecipesScreen
+import dev.martinvergara.recetas.ui.shopping.ShoppingScreen
+import dev.martinvergara.recetas.ui.tools.ToolsScreen
+
+/** The four tabs, with the bar at the bottom where the thumb is. */
+@Composable
+fun MainScreen(
+    navigator: Navigator,
+    tabState: MutableIntState,
+    onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    val tab = Tab.entries[tabState.intValue]
+    val onTab: (Tab) -> Unit = { tabState.intValue = it.ordinal }
+    val haptic = rememberHaptic()
+    val shoppingCount by remember { Graph.db.shopping().observe() }.collectAsStateWithLifecycle(emptyList())
+    val timers by remember { Graph.db.timers().observe() }.collectAsStateWithLifecycle(emptyList())
+    val pending = shoppingCount.count { !it.checked }
+
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                    (slideInHorizontally(tween(260)) { it / 8 * dir } + fadeIn(tween(260))) togetherWith
+                        (slideOutHorizontally(tween(200)) { -it / 8 * dir } + fadeOut(tween(160)))
+                },
+                label = "tab",
+            ) { current ->
+                when (current) {
+                    Tab.Recipes -> RecipesScreen(navigator, onUpdateSettings)
+                    Tab.Dough -> DoughScreen(navigator)
+                    Tab.Shopping -> ShoppingScreen(navigator, onUpdateSettings)
+                    Tab.Tools -> ToolsScreen(navigator)
+                }
+            }
+        }
+        NavigationBar {
+            Tab.entries.forEach { t ->
+                val selected = t == tab
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { haptic(); onTab(t) },
+                    icon = {
+                        when (t) {
+                            Tab.Recipes -> Icon(if (selected) Icons.AutoMirrored.Rounded.MenuBook else Icons.AutoMirrored.Outlined.MenuBook, null)
+                            Tab.Dough -> Icon(if (selected) Icons.Rounded.LocalPizza else Icons.Outlined.LocalPizza, null)
+                            Tab.Shopping -> BadgedBox(badge = { if (pending > 0) Badge { Text("$pending") } }) {
+                                Icon(if (selected) Icons.Rounded.ShoppingCart else Icons.Outlined.ShoppingCart, null)
+                            }
+                            Tab.Tools -> BadgedBox(badge = { if (timers.isNotEmpty()) Badge { Text("${timers.size}") } }) {
+                                Icon(if (selected) Icons.Rounded.Handyman else Icons.Outlined.Handyman, null)
+                            }
+                        }
+                    },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (t) {
+                                    Tab.Recipes -> R.string.tab_recipes
+                                    Tab.Dough -> R.string.tab_dough
+                                    Tab.Shopping -> R.string.tab_shopping
+                                    Tab.Tools -> R.string.tab_tools
+                                },
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
