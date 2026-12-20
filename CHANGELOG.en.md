@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
 - Your own recipe book with photos, tags, favorites, ratings and accent-insensitive search; grid or list view.
 - Import recipes from a link (or by sharing from the browser) or by pasting text; cups, spoons, ounces and °F become metric on save.
 - Recipe detail: scale by servings, by pan or by "I have X of an ingredient", cross off ingredients and start timers from steps.

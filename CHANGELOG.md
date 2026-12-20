@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
 - Recetario propio con fotos, etiquetas, favoritas, valoración y búsqueda sin importar tildes; vista en cuadrícula o lista.
 - Importar recetas desde un link (o compartiendo desde el navegador) o pegando texto; tazas, cucharadas, onzas y °F se pasan a métrico al guardar.
 - Detalle de receta: escalar por porciones, por molde o por "tengo X de un ingrediente", tachar ingredientes y temporizadores en los pasos.
