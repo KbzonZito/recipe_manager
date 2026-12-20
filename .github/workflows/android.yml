@@ -73,9 +73,12 @@ jobs:
           path: recetario-*.apk
           retention-days: 14
 
+      # Without the signing key the APK would not install as an update: then the release
+      # is created by hand with an APK signed locally
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && env.KEYSTORE_BASE64 != ''
         env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
