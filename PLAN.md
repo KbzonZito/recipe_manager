@@ -21,7 +21,7 @@ Niveles de pensamiento (esfuerzo sugerido para Claude):
 | Tema | Claro, oscuro y "seguir al sistema"; color dinámico (Material You) o un color semilla a elección. |
 | Firma | La misma clave de Bookloft: `~/.config/biblioteca/release.p12`, alias `biblioteca`. Se copia `scripts/setup-signing.sh` de Doable y se corre con este repo como argumento. |
 | appId | `dev.martinvergara.recetas`, fijo aunque cambie el nombre. La versión de desarrollo es `….recetas.debug` y convive con la instalada. |
-| Repo | `KbzonZito/recipe_manager`, creado **privado**. ⏳ Pendiente: ¿público con GPL-3.0 y APK en Releases, como tus otras apps? |
+| Repo | `KbzonZito/recipe_manager`, **público con GPL-3.0** (decidido el 2026-12-20), APK firmado en GitHub Releases por tags, como tus otras apps. |
 | Nombre | ⏳ Pendiente. Propuestas: **Mise** (de *mise en place*), **Hornada**, **Recetario**. "Recetario" es el nombre de trabajo. |
 | Pruebas | Emuladores del Mac ("Telefono" y "Tablet") y luego APK en tus equipos. Commits locales → tú confirmas → push/release. |
 
@@ -181,6 +181,5 @@ Las fases 1, 3 y 5–6 son Kotlin puro y se pueden avanzar en paralelo a la UI.
 ## Preguntas abiertas
 
 - ⏳ Nombre de la app.
-- ⏳ ¿Repo público con GPL-3.0, como tus otras apps?
 - 🔬 Fuentes para densidades, levadura vs. tiempo/temperatura y temperaturas internas: se eligen y anotan en las fases 1, 6 y 12.
 - ¿Tienes planillas o recetas de masa que ya uses? Sirven como casos de prueba de la Fase 5.

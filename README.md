@@ -7,3 +7,5 @@
 Status: planning. See [PLAN.md](PLAN.md) (Spanish) for decisions, architecture and phases.
 
 Stack: Kotlin · Jetpack Compose · Material 3 · Room · DataStore · WorkManager.
+
+License: [GPL-3.0-or-later](LICENSE).
