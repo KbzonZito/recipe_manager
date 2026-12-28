@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,8 +18,9 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { System, Light, Dark }
 
-/** Accent colors offered when wallpaper colors are off. */
+/** Color of the enamel rim, offered when wallpaper colors are off. [Enamel] is the app's own blue. */
 enum class Accent(val seed: Color) {
+    Enamel(Color(0xFF1B3F7A)),
     Terracotta(Color(0xFFB33A1E)),
     Basil(Color(0xFF3D7A3A)),
     Saffron(Color(0xFFE0A100)),
@@ -38,8 +40,8 @@ enum class CupSize(val system: VolumeSystem) { Us(VolumeSystem.US), Metric(Volum
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.System,
-    val dynamicColor: Boolean = true,
-    val accent: Accent = Accent.Terracotta,
+    val dynamicColor: Boolean = false,
+    val accent: Accent = Accent.Enamel,
     val hand: Hand = Hand.Right,
     val density: Density = Density.Comfortable,
     val layout: RecipeLayout = RecipeLayout.Grid,
@@ -53,6 +55,8 @@ data class AppSettings(
     val backupFolder: String? = null,
     val lastBackupAt: Long = 0,
     val keepScreenOnCooking: Boolean = true,
+    /** Dough calculator with flour blends, preferments, water temperature… */
+    val advancedDough: Boolean = false,
 )
 
 val LocalAppSettings = staticCompositionLocalOf { AppSettings() }
@@ -60,62 +64,70 @@ val LocalAppSettings = staticCompositionLocalOf { AppSettings() }
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 class SettingsRepository(private val context: Context) {
-    private object Keys {
-        val theme = stringPreferencesKey("theme")
-        val dynamicColor = booleanPreferencesKey("dynamic_color")
-        val accent = stringPreferencesKey("accent")
-        val hand = stringPreferencesKey("hand")
-        val density = stringPreferencesKey("density")
-        val layout = stringPreferencesKey("layout")
-        val cup = stringPreferencesKey("cup")
-        val spoonHints = booleanPreferencesKey("spoon_hints")
-        val haptics = booleanPreferencesKey("haptics")
-        val hideStaples = booleanPreferencesKey("hide_staples")
-        val backupFolder = stringPreferencesKey("backup_folder")
-        val lastBackupAt = longPreferencesKey("last_backup_at")
-        val keepScreenOn = booleanPreferencesKey("keep_screen_on")
-    }
-
     val settings: Flow<AppSettings> = context.dataStore.data.map { it.read() }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
         context.dataStore.edit { p -> p.write(transform(p.read())) }
     }
+}
 
-    private fun Preferences.read(): AppSettings {
-        val d = AppSettings()
-        return AppSettings(
-            themeMode = this[Keys.theme].toEnum(d.themeMode),
-            dynamicColor = this[Keys.dynamicColor] ?: d.dynamicColor,
-            accent = this[Keys.accent].toEnum(d.accent),
-            hand = this[Keys.hand].toEnum(d.hand),
-            density = this[Keys.density].toEnum(d.density),
-            layout = this[Keys.layout].toEnum(d.layout),
-            cup = this[Keys.cup].toEnum(d.cup),
-            spoonHints = this[Keys.spoonHints] ?: d.spoonHints,
-            haptics = this[Keys.haptics] ?: d.haptics,
-            hideStaples = this[Keys.hideStaples] ?: d.hideStaples,
-            backupFolder = this[Keys.backupFolder],
-            lastBackupAt = this[Keys.lastBackupAt] ?: 0,
-            keepScreenOnCooking = this[Keys.keepScreenOn] ?: d.keepScreenOnCooking,
-        )
-    }
+private object Keys {
+    val theme = stringPreferencesKey("theme")
+    val dynamicColor = booleanPreferencesKey("dynamic_color")
+    val accent = stringPreferencesKey("accent")
+    val hand = stringPreferencesKey("hand")
+    val density = stringPreferencesKey("density")
+    val layout = stringPreferencesKey("layout")
+    val cup = stringPreferencesKey("cup")
+    val spoonHints = booleanPreferencesKey("spoon_hints")
+    val haptics = booleanPreferencesKey("haptics")
+    val hideStaples = booleanPreferencesKey("hide_staples")
+    val backupFolder = stringPreferencesKey("backup_folder")
+    val lastBackupAt = longPreferencesKey("last_backup_at")
+    val keepScreenOn = booleanPreferencesKey("keep_screen_on")
+    val advancedDough = booleanPreferencesKey("advanced_dough")
+    /** Written since 0.2, when the app got its own colors. */
+    val look = intPreferencesKey("look")
+}
 
-    private fun MutablePreferences.write(s: AppSettings) {
-        this[Keys.theme] = s.themeMode.name
-        this[Keys.dynamicColor] = s.dynamicColor
-        this[Keys.accent] = s.accent.name
-        this[Keys.hand] = s.hand.name
-        this[Keys.density] = s.density.name
-        this[Keys.layout] = s.layout.name
-        this[Keys.cup] = s.cup.name
-        this[Keys.spoonHints] = s.spoonHints
-        this[Keys.haptics] = s.haptics
-        this[Keys.hideStaples] = s.hideStaples
-        if (s.backupFolder != null) this[Keys.backupFolder] = s.backupFolder else remove(Keys.backupFolder)
-        this[Keys.lastBackupAt] = s.lastBackupAt
-        this[Keys.keepScreenOn] = s.keepScreenOnCooking
-    }
+internal fun Preferences.read(): AppSettings {
+    val d = AppSettings()
+    return AppSettings(
+        themeMode = this[Keys.theme].toEnum(d.themeMode),
+        // 0.1 saved "wallpaper colors" as on for everyone, chosen or not: those move to the new look.
+        // Turning it off was a choice, so that accent stays.
+        dynamicColor = if (this[Keys.look] == null) d.dynamicColor else this[Keys.dynamicColor] ?: d.dynamicColor,
+        accent = if (this[Keys.look] == null && this[Keys.dynamicColor] != false) d.accent else this[Keys.accent].toEnum(d.accent),
+        hand = this[Keys.hand].toEnum(d.hand),
+        density = this[Keys.density].toEnum(d.density),
+        layout = this[Keys.layout].toEnum(d.layout),
+        cup = this[Keys.cup].toEnum(d.cup),
+        spoonHints = this[Keys.spoonHints] ?: d.spoonHints,
+        haptics = this[Keys.haptics] ?: d.haptics,
+        hideStaples = this[Keys.hideStaples] ?: d.hideStaples,
+        backupFolder = this[Keys.backupFolder],
+        lastBackupAt = this[Keys.lastBackupAt] ?: 0,
+        keepScreenOnCooking = this[Keys.keepScreenOn] ?: d.keepScreenOnCooking,
+        advancedDough = this[Keys.advancedDough] ?: d.advancedDough,
+    )
+}
+
+internal fun MutablePreferences.write(s: AppSettings) {
+    this[Keys.theme] = s.themeMode.name
+    this[Keys.dynamicColor] = s.dynamicColor
+    this[Keys.accent] = s.accent.name
+    this[Keys.hand] = s.hand.name
+    this[Keys.density] = s.density.name
+    this[Keys.layout] = s.layout.name
+    this[Keys.cup] = s.cup.name
+    this[Keys.spoonHints] = s.spoonHints
+    this[Keys.haptics] = s.haptics
+    this[Keys.hideStaples] = s.hideStaples
+    if (s.backupFolder != null) this[Keys.backupFolder] = s.backupFolder else remove(Keys.backupFolder)
+    this[Keys.lastBackupAt] = s.lastBackupAt
+    this[Keys.keepScreenOn] = s.keepScreenOnCooking
+    this[Keys.advancedDough] = s.advancedDough
+    this[Keys.look] = 2
 }
 
 /** Stored enum name back to its value; unknown names (renamed in an update) fall back to [default]. */

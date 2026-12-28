@@ -21,7 +21,7 @@ fun decodeParams(s: String): DoughParams? = runCatching { json.decodeFromString<
 object DoughSession {
     private val prefs by lazy { Graph.app.getSharedPreferences("dough", Context.MODE_PRIVATE) }
 
-    var params by mutableStateOf(DoughStyle.NEAPOLITAN.defaults())
+    var params by mutableStateOf(DoughStyle.PIZZA.defaults())
         private set
     /** Saved formula being edited, if any. */
     var formulaId by mutableStateOf<Long?>(null)
@@ -36,6 +36,9 @@ object DoughSession {
         prefs.getString("params", null)?.let(::decodeParams)?.let { params = it }
         formulaId = prefs.getLong("formula_id", -1).takeIf { it >= 0 }
         formulaName = prefs.getString("formula_name", "").orEmpty()
+        // 0.1 opened on an untouched Neapolitan; the app now opens on Pizza. Anything changed or saved stays.
+        if (!prefs.contains("since") && formulaId == null && params == DoughStyle.NEAPOLITAN.defaults()) params = DoughStyle.PIZZA.defaults()
+        prefs.edit().putInt("since", 2).apply()
     }
 
     fun update(p: DoughParams) {

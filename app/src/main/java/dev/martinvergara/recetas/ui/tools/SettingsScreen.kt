@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,12 +37,17 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
@@ -57,11 +65,14 @@ import dev.martinvergara.recetas.settings.ThemeMode
 import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.recipes.FlowChips
+import dev.martinvergara.recetas.ui.theme.enamelLook
+import dev.martinvergara.recetas.ui.theme.isDark
 import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings) -> Unit) {
     val s = LocalAppSettings.current
+    val dark = s.isDark()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snacks = LocalSnacks.current
@@ -115,14 +126,17 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
             ) { m -> onUpdate { it.copy(themeMode = m) } }
             Toggle(stringResource(R.string.dynamic_color), stringResource(R.string.dynamic_color_body), s.dynamicColor) { v -> onUpdate { it.copy(dynamicColor = v) } }
             if (!s.dynamicColor) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Accent.entries.forEach { a ->
+                        // Each option is a small enamel plate with that rim
+                        val rim = remember(a, dark) { enamelLook(a, dark).enamel.rim }
+                        val name = stringResource(accentName(a))
                         Box(
-                            Modifier.size(44.dp).background(a.seed, CircleShape)
-                                .then(if (a == s.accent) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                                .clickable { onUpdate { it.copy(accent = a) } },
+                            Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer).border(5.dp, rim, CircleShape)
+                                .selectable(a == s.accent, role = Role.RadioButton) { onUpdate { it.copy(accent = a) } }
+                                .semantics { contentDescription = name },
                             contentAlignment = Alignment.Center,
-                        ) { if (a == s.accent) Icon(Icons.Rounded.Check, null, tint = Color.White) }
+                        ) { if (a == s.accent) Icon(Icons.Rounded.Check, null, tint = rim) }
                     }
                 }
             }
@@ -137,6 +151,7 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
             Label(stringResource(R.string.cup_size))
             Segmented(listOf(CupSize.Us to stringResource(R.string.cup_us), CupSize.Metric to stringResource(R.string.cup_metric)), s.cup) { c -> onUpdate { it.copy(cup = c) } }
             Toggle(stringResource(R.string.spoon_hints), stringResource(R.string.spoon_hints_body), s.spoonHints) { v -> onUpdate { it.copy(spoonHints = v) } }
+            Toggle(stringResource(R.string.advanced_dough), stringResource(R.string.advanced_dough_body), s.advancedDough) { v -> onUpdate { it.copy(advancedDough = v) } }
             Toggle(stringResource(R.string.keep_screen_on), stringResource(R.string.keep_screen_on_body), s.keepScreenOnCooking) { v -> onUpdate { it.copy(keepScreenOnCooking = v) } }
             Toggle(stringResource(R.string.haptics), stringResource(R.string.haptics_body), s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
 
@@ -170,6 +185,16 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
             )
         }
     }
+}
+
+private fun accentName(a: Accent) = when (a) {
+    Accent.Enamel -> R.string.accent_enamel
+    Accent.Terracotta -> R.string.accent_terracotta
+    Accent.Basil -> R.string.accent_basil
+    Accent.Saffron -> R.string.accent_saffron
+    Accent.Olive -> R.string.accent_olive
+    Accent.Plum -> R.string.accent_plum
+    Accent.Ocean -> R.string.accent_ocean
 }
 
 @Composable

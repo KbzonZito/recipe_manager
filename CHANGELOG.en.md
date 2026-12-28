@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Simpler dough screen: what to weigh on top; size, count and thickness below. The full calculator stays in advanced mode.
+- New pizza dough with olive oil and sugar, made for 2 to 4 days in the fridge, and a gluten-free option.
+- "Make this dough": step by step, with the grams of each step and timers.
+- "Ready by…": choose when to bake and the days in the fridge, and see when to start.
+- Save a dough as a recipe, with ingredients and steps.
+- New look across the app, inspired by enamelware, with its own typeface. Wallpaper colors are now turned on in Settings.
+- The main texts of the dough screen and the bottom bar are no longer cut with large system text.
+
 ## [0.1.0] - 2026-12-20
 
 - Your own recipe book with photos, tags, favorites, ratings and accent-insensitive search; grid or list view.

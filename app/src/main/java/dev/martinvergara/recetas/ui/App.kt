@@ -43,6 +43,7 @@ import dev.martinvergara.recetas.data.RecipeDraft
 import dev.martinvergara.recetas.settings.AppSettings
 import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.components.Snacks
+import dev.martinvergara.recetas.ui.dough.DoughCookScreen
 import dev.martinvergara.recetas.ui.recipes.CookModeScreen
 import dev.martinvergara.recetas.ui.recipes.ImportScreen
 import dev.martinvergara.recetas.ui.recipes.RecipeDetailScreen
@@ -59,6 +60,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class EditRoute(val id: Long = 0, val draftKey: String? = null) : NavKey
 @Serializable data class ImportRoute(val text: String = "", val pasteMode: Boolean = false) : NavKey
 @Serializable data class CookRoute(val id: Long, val factor: Double = 1.0) : NavKey
+/** Cook mode for the dough on the calculator. */
+@Serializable data object DoughCookRoute : NavKey
 @Serializable data object TimersRoute : NavKey
 @Serializable data object ConverterRoute : NavKey
 @Serializable data object TablesRoute : NavKey
@@ -73,9 +76,9 @@ sealed interface AppRequest {
 
 /** Imported drafts waiting for the editor, kept in memory only. */
 object Drafts {
-    private val drafts = HashMap<String, Pair<RecipeDraft, ImportInfo>>()
-    fun put(draft: RecipeDraft, info: ImportInfo): String = java.util.UUID.randomUUID().toString().also { drafts[it] = draft to info }
-    fun get(key: String?): Pair<RecipeDraft, ImportInfo>? = key?.let { drafts[it] }
+    private val drafts = HashMap<String, Pair<RecipeDraft, ImportInfo?>>()
+    fun put(draft: RecipeDraft, info: ImportInfo?): String = java.util.UUID.randomUUID().toString().also { drafts[it] = draft to info }
+    fun get(key: String?): Pair<RecipeDraft, ImportInfo?>? = key?.let { drafts[it] }
 }
 
 /** What the editor tells the user about an import. */
@@ -148,6 +151,7 @@ fun RecetasApp(
                         entry<EditRoute> { RecipeEditScreen(it.id, it.draftKey, navigator) }
                         entry<ImportRoute> { ImportScreen(it.text, it.pasteMode, navigator) }
                         entry<CookRoute> { CookModeScreen(it.id, it.factor, navigator) }
+                        entry<DoughCookRoute> { DoughCookScreen(navigator) }
                         entry<TimersRoute> { TimersScreen(navigator) }
                         entry<ConverterRoute> { ConverterScreen(navigator) }
                         entry<TablesRoute> { TablesScreen(navigator) }

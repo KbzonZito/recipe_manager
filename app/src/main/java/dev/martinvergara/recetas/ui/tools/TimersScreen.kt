@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,9 +59,11 @@ import dev.martinvergara.recetas.data.TimerEntity
 import dev.martinvergara.recetas.timers.Timers
 import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.components.EmptyState
+import dev.martinvergara.recetas.ui.components.EnamelPanel
 import dev.martinvergara.recetas.ui.components.rememberHaptic
 import dev.martinvergara.recetas.ui.components.rememberWithNotifications
 import dev.martinvergara.recetas.ui.recipes.FlowChips
+import dev.martinvergara.recetas.ui.theme.LocalEnamel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -100,7 +103,7 @@ fun TimersScreen(navigator: Navigator) {
             }
             items(list, key = { it.id }) { t -> TimerCard(t, now, Modifier.animateItem()) }
         }
-        Surface(tonalElevation = 3.dp) {
+        EnamelPanel {
             Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowChips(listOf(1, 3, 5, 8, 10, 15, 20, 30, 45, 60)) { m ->
                     AssistChip(onClick = { start(m * 60_000L) }, label = { Text(stringResource(R.string.minutes_short, m)) })
@@ -140,14 +143,14 @@ private fun TimerCard(t: TimerEntity, now: Long, modifier: Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = if (t.ringing) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = if (t.ringing) LocalEnamel.current.heat else MaterialTheme.colorScheme.surfaceContainer, contentColor = if (t.ringing) LocalEnamel.current.onHeat else MaterialTheme.colorScheme.onSurface),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
                 if (t.reminder) {
                     Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
                 } else {
-                    CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(56.dp), strokeWidth = 5.dp, trackColor = MaterialTheme.colorScheme.surfaceVariant)
+                    CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(56.dp), strokeWidth = 5.dp, color = if (t.ringing) LocalEnamel.current.onHeat else LocalEnamel.current.heat, trackColor = MaterialTheme.colorScheme.surfaceVariant)
                 }
             }
             Spacer(Modifier.width(16.dp))
@@ -160,12 +163,11 @@ private fun TimerCard(t: TimerEntity, now: Long, modifier: Modifier) {
                         else -> Durations.clock((left + 999) / 1000)
                     },
                     style = MaterialTheme.typography.headlineMedium,
-                    color = if (t.ringing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                )
+                                    )
             }
             if (!t.reminder) {
                 when {
-                    t.ringing -> TextButton(onClick = { scope.launch { Timers.addMinute(context, t.id) } }) { Text(stringResource(R.string.timer_plus_minute)) }
+                    t.ringing -> TextButton(colors = ButtonDefaults.textButtonColors(contentColor = LocalEnamel.current.onHeat), onClick = { scope.launch { Timers.addMinute(context, t.id) } }) { Text(stringResource(R.string.timer_plus_minute)) }
                     t.endsAt != null -> FilledTonalIconButton(onClick = { scope.launch { Timers.pause(context, t.id) } }) { Icon(Icons.Rounded.Pause, stringResource(R.string.timer_pause)) }
                     else -> FilledTonalIconButton(onClick = { scope.launch { Timers.resume(context, t.id) } }) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.timer_resume)) }
                 }

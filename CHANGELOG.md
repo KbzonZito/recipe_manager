@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Masas, más simple: arriba qué pesar y abajo tamaño, cantidad y grosor. La calculadora completa sigue en el modo avanzado.
+- Nueva masa de pizza con aceite de oliva y azúcar, pensada para 2 a 4 días en frío, y opción sin gluten.
+- "Hacer esta masa": paso a paso con los gramos de cada paso y temporizadores.
+- "¿Para cuándo?": elige cuándo hornear y los días en frío, y te dice cuándo empezar.
+- Guardar una masa como receta, con ingredientes y pasos.
+- Estilo nuevo en toda la app, inspirado en la loza enlozada, con letra propia. Los colores del fondo de pantalla ahora se activan en Ajustes.
+- Los textos principales de Masas y la barra inferior ya no se cortan con letra grande.
+
 ## [0.1.0] - 2026-12-20
 
 - Recetario propio con fotos, etiquetas, favoritas, valoración y búsqueda sin importar tildes; vista en cuadrícula o lista.
