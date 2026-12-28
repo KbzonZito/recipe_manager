@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 - Las recetas ahora son platos: con su foto o, si no tienen, con un dibujo de lo que son.
 - Al abrir una receta su plato crece hasta la página y vuelve a su lugar al salir; una receta nueva cae en la lista.
 - Página de receta nueva: ingredientes y pasos en dos pestañas, temperatura del horno a la vista y todos los botones abajo.

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 - Recipes are now plates: with their photo or, without one, a drawing of what they are.
 - Opening a recipe grows its plate into the page, and it goes back to its place when you leave; a new recipe lands in the list.
 - New recipe page: ingredients and steps in two tabs, the oven temperature in sight and every button at the bottom.
