@@ -1,6 +1,6 @@
 # Recetario: hoja de ruta
 
-> Estado: **0.1.0 publicada (fases 0–14); 0.2.0 publicada (fases 15–18); 0.3 lista, sin publicar (fases 19–20)** · Creado: 2026-12-20 · Actualizado: 2026-12-28
+> Estado: **0.1.0 publicada (fases 0–14); 0.2.0 publicada (fases 15–18); 0.3.0 publicada (fases 19–20)** · Creado: 2026-12-20 · Actualizado: 2026-12-28
 >
 > **Lo que sigue** (planeado, sin empezar): recetas con el estilo nuevo, más formas de agregar recetas y Haiku opcional. Ver "Después de la 0.1".
 >
