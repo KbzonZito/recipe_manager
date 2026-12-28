@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 - Masas, más simple: arriba qué pesar y abajo tamaño, cantidad y grosor. La calculadora completa sigue en el modo avanzado.
 - Nueva masa de pizza con aceite de oliva y azúcar, pensada para 2 a 4 días en frío, y opción sin gluten.
 - "Hacer esta masa": paso a paso con los gramos de cada paso y temporizadores.

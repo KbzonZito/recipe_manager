@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 - Simpler dough screen: what to weigh on top; size, count and thickness below. The full calculator stays in advanced mode.
 - New pizza dough with olive oil and sugar, made for 2 to 4 days in the fridge, and a gluten-free option.
 - "Make this dough": step by step, with the grams of each step and timers.
