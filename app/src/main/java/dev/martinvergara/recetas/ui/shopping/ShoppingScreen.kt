@@ -11,15 +11,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
@@ -28,7 +27,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,8 +40,6 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,12 +49,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,10 +66,15 @@ import dev.martinvergara.recetas.core.units.MetricUnit
 import dev.martinvergara.recetas.data.ShoppingActions
 import dev.martinvergara.recetas.data.ShoppingItemEntity
 import dev.martinvergara.recetas.settings.AppSettings
+import dev.martinvergara.recetas.settings.Hand
 import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.ui.Navigator
+import dev.martinvergara.recetas.ui.components.CheckCircle
 import dev.martinvergara.recetas.ui.components.EmptyState
+import dev.martinvergara.recetas.ui.components.EnamelPanel
 import dev.martinvergara.recetas.ui.components.LocalSnacks
+import dev.martinvergara.recetas.ui.components.PanelOverlap
+import dev.martinvergara.recetas.ui.components.PillField
 import dev.martinvergara.recetas.ui.components.aisleName
 import dev.martinvergara.recetas.ui.components.amountText
 import dev.martinvergara.recetas.ui.components.rememberHaptic
@@ -112,34 +111,15 @@ fun ShoppingScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> App
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = PanelOverlap + 16.dp)) {
             item {
-                Column(Modifier.statusBarsPadding().padding(start = 16.dp, end = 8.dp, top = 16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.tab_shopping), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
-                        IconButton(onClick = {
-                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText), null))
-                        }, enabled = visible.isNotEmpty()) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
-                        Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
-                            DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.clear_checked)) }, leadingIcon = { Icon(Icons.Rounded.DeleteSweep, null) },
-                                    onClick = { menu = false; scope.launch { Graph.db.shopping().clearChecked() } },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.clear_all)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) },
-                                    onClick = { menu = false; confirmClear = true },
-                                )
-                            }
-                        }
-                    }
-                    if (staples.isNotEmpty()) {
-                        FilterChip(
-                            selected = settings.hideStaples,
-                            onClick = { onUpdateSettings { it.copy(hideStaples = !it.hideStaples) } },
-                            label = { Text(stringResource(R.string.hide_staples_n, staples.size)) },
+                Row(Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp)) {
+                    Text(stringResource(R.string.tab_shopping), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.alignByBaseline().weight(1f))
+                    if (visible.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.n_of_total, visible.count { it.checked }, visible.size),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.alignByBaseline(),
                         )
                     }
                 }
@@ -151,8 +131,7 @@ fun ShoppingScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> App
                 stickyHeader(key = "h-$aisle") {
                     Text(
                         aisleName(aisle),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
@@ -168,24 +147,52 @@ fun ShoppingScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> App
                     })
                 }
             }
-        }
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Surface(shape = CircleShape, tonalElevation = 6.dp, shadowElevation = 4.dp, modifier = Modifier.weight(1f)) {
-                TextField(
-                    input, { input = it },
-                    placeholder = { Text(stringResource(R.string.add_item_placeholder)) },
-                    singleLine = true, shape = CircleShape,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { add() }),
-                    colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            if (staples.isNotEmpty()) {
+                item(key = "staples") {
+                    FilterChip(
+                        selected = settings.hideStaples,
+                        onClick = { onUpdateSettings { it.copy(hideStaples = !it.hideStaples) } },
+                        label = { Text(stringResource(R.string.hide_staples_n, staples.size)) },
+                        modifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
             }
-            FilledIconButton(onClick = ::add, enabled = input.isNotBlank(), modifier = Modifier.size(56.dp)) { Icon(Icons.Rounded.Add, stringResource(R.string.add)) }
+        }
+        // Add things, and what to do with the list, under the thumb
+        EnamelPanel {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val addButton: @Composable () -> Unit = {
+                    FilledIconButton(onClick = ::add, enabled = input.isNotBlank(), modifier = Modifier.size(52.dp), shape = CircleShape) { Icon(Icons.Rounded.Add, stringResource(R.string.add), Modifier.size(28.dp)) }
+                }
+                if (settings.hand == Hand.Left) addButton()
+                PillField(input, { input = it }, stringResource(R.string.add_item_placeholder), Modifier.weight(1f), action = ImeAction.Done, onAction = ::add) {
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
+                        DropdownMenu(menu, { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.clear_all)) }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, enabled = all.isNotEmpty(),
+                                onClick = { menu = false; confirmClear = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.clear_checked)) }, leadingIcon = { Icon(Icons.Rounded.DeleteSweep, null) }, enabled = all.any { it.checked },
+                                onClick = { menu = false; scope.launch { Graph.db.shopping().clearChecked() } },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.share)) }, leadingIcon = { Icon(Icons.Rounded.Share, null) }, enabled = visible.isNotEmpty(),
+                                onClick = {
+                                    menu = false
+                                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText), null))
+                                },
+                            )
+                        }
+                    }
+                }
+                if (settings.hand == Hand.Right) addButton()
+            }
         }
     }
 
@@ -214,24 +221,25 @@ private fun ItemRow(item: ShoppingItemEntity, modifier: Modifier, onCheck: () ->
             }
         },
     ) {
-        Surface(onClick = onCheck, color = MaterialTheme.colorScheme.surface) {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(item.checked, { onCheck() })
+        Surface(checked = item.checked, onCheckedChange = { onCheck() }, color = MaterialTheme.colorScheme.surface) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                CheckCircle(item.checked)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         item.name, style = MaterialTheme.typography.bodyLarge,
                         textDecoration = if (item.checked) TextDecoration.LineThrough else null,
-                        color = if (item.checked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                        color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     )
                     if (item.recipes.isNotBlank()) {
-                        Text(item.recipes.replace("\n", " · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(item.recipes.replace("\n", ", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
                 val unit = runCatching { MetricUnit.valueOf(item.unit) }.getOrDefault(MetricUnit.TO_TASTE)
                 if (unit != MetricUnit.TO_TASTE && item.amount != null) {
                     Text(
-                        amountText(item.amount, unit), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
-                        color = if (item.checked) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+                        amountText(item.amount, unit), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+                        color = if (item.checked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

@@ -24,6 +24,7 @@ import dev.martinvergara.recetas.core.dough.DoughStep
 import dev.martinvergara.recetas.core.dough.DoughStepKind
 import dev.martinvergara.recetas.core.dough.DoughSteps
 import dev.martinvergara.recetas.ui.Navigator
+import dev.martinvergara.recetas.ui.TimersRoute
 import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.components.locale
 import dev.martinvergara.recetas.ui.components.minutesText
@@ -31,8 +32,8 @@ import dev.martinvergara.recetas.ui.components.styleName
 import dev.martinvergara.recetas.ui.recipes.CookIngredient
 import dev.martinvergara.recetas.ui.recipes.CookPager
 import dev.martinvergara.recetas.ui.recipes.CookStep
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** Cook mode for the dough on the calculator, with the grams of each step in it. */
 @Composable
@@ -58,7 +59,7 @@ fun DoughCookScreen(navigator: Navigator) {
     val snacks = LocalSnacks.current
     val loggedMsg = stringResource(R.string.bake_logged)
     var logging by remember { mutableStateOf(false) }
-    CookPager(name, steps, result.totals.map { CookIngredient(weighed(it.grams), lineName(it, p)) }, navigator::back) {
+    CookPager(name, steps, result.totals.map { CookIngredient(weighed(it.grams), lineName(it, p)) }, navigator::back, { navigator.open(TimersRoute) }) {
         Text(stringResource(R.string.dough_ready), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(24.dp))
         Button(onClick = { logging = true }) { Text(stringResource(R.string.log_bake)) }

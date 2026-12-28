@@ -10,7 +10,11 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -37,7 +41,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.recetas.Graph
 import dev.martinvergara.recetas.R
+import dev.martinvergara.recetas.core.shopping.Shopping
 import dev.martinvergara.recetas.settings.AppSettings
+import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.ui.components.enamelTop
 import dev.martinvergara.recetas.ui.components.rememberHaptic
 import dev.martinvergara.recetas.ui.components.FitText
@@ -47,6 +53,7 @@ import dev.martinvergara.recetas.ui.shopping.ShoppingScreen
 import dev.martinvergara.recetas.ui.theme.LocalEnamel
 import dev.martinvergara.recetas.ui.tools.ToolsScreen
 
+@OptIn(ExperimentalLayoutApi::class)
 /** The four tabs, with the bar at the bottom where the thumb is. */
 @Composable
 fun MainScreen(
@@ -57,11 +64,14 @@ fun MainScreen(
     val tab = Tab.entries[tabState.intValue]
     val onTab: (Tab) -> Unit = { tabState.intValue = it.ordinal }
     val haptic = rememberHaptic()
+    val hideStaples = LocalAppSettings.current.hideStaples
     val shoppingCount by remember { Graph.db.shopping().observe() }.collectAsStateWithLifecycle(emptyList())
     val timers by remember { Graph.db.timers().observe() }.collectAsStateWithLifecycle(emptyList())
-    val pending = shoppingCount.count { !it.checked }
+    val pending = shoppingCount.count { !it.checked && !(hideStaples && Shopping.isStaple(it.name)) }
 
-    Column(Modifier.fillMaxSize()) {
+    // While typing, the keyboard takes the place of the bar
+    val typing = WindowInsets.isImeVisible
+    Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.weight(1f)) {
             AnimatedContent(
                 targetState = tab,
@@ -80,10 +90,10 @@ fun MainScreen(
                 }
             }
         }
-        // The dough screen brings its own panel, and the bar is the bottom of it
-        NavigationBar(
+        // Most tabs bring their own panel, and the bar is the bottom of it
+        if (!typing) NavigationBar(
             containerColor = Color.Transparent,
-            modifier = if (tab == Tab.Dough) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier.enamelTop(),
+            modifier = if (tab != Tab.Tools) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier.enamelTop(),
         ) {
             Tab.entries.forEach { t ->
                 val selected = t == tab

@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Recipes are now plates: with their photo or, without one, a drawing of what they are.
+- Opening a recipe grows its plate into the page, and it goes back to its place when you leave; a new recipe lands in the list.
+- New recipe page: ingredients and steps in two tabs, the oven temperature in sight and every button at the bottom.
+- Search, filter, sort and add sit together at the bottom, within reach of the thumb. In Shopping too.
+- The running timer shows in Recipes, on the recipe and while cooking, with the time left.
+- On tablets, the list and the recipe show side by side.
+- Settings: choose which tab the app opens on.
+- New icon and launch screen.
+- The number on Shopping no longer counts hidden staples.
+
 ## [0.2.0] - 2026-12-28
 
 - Simpler dough screen: what to weigh on top; size, count and thickness below. The full calculator stays in advanced mode.

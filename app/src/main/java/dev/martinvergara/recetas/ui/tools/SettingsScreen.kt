@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,9 +29,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -63,7 +60,9 @@ import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.settings.RecipeLayout
 import dev.martinvergara.recetas.settings.ThemeMode
 import dev.martinvergara.recetas.ui.Navigator
+import dev.martinvergara.recetas.ui.Tab
 import dev.martinvergara.recetas.ui.components.LocalSnacks
+import dev.martinvergara.recetas.ui.components.PillChoice
 import dev.martinvergara.recetas.ui.recipes.FlowChips
 import dev.martinvergara.recetas.ui.theme.enamelLook
 import dev.martinvergara.recetas.ui.theme.isDark
@@ -112,14 +111,7 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
 
     ToolScaffold(stringResource(R.string.settings), navigator::back) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
-            Header(stringResource(R.string.settings_language))
-            val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-            Segmented(
-                listOf("" to stringResource(R.string.follow_system), "en" to "English", "es" to "Español"),
-                selected = when { current.startsWith("es") -> "es"; current.startsWith("en") -> "en"; else -> "" },
-            ) { tag -> AppCompatDelegate.setApplicationLocales(if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)) }
-
-            Header(stringResource(R.string.settings_appearance))
+            Header(stringResource(R.string.settings_personalize))
             Segmented(
                 listOf(ThemeMode.System to stringResource(R.string.follow_system), ThemeMode.Light to stringResource(R.string.theme_light), ThemeMode.Dark to stringResource(R.string.theme_dark)),
                 s.themeMode,
@@ -143,9 +135,21 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
             Label(stringResource(R.string.density))
             Segmented(listOf(Density.Comfortable to stringResource(R.string.density_comfortable), Density.Compact to stringResource(R.string.density_compact)), s.density) { d -> onUpdate { it.copy(density = d) } }
             Label(stringResource(R.string.layout))
-            Segmented(listOf(RecipeLayout.Grid to stringResource(R.string.layout_grid), RecipeLayout.List to stringResource(R.string.layout_list)), s.layout) { l -> onUpdate { it.copy(layout = l) } }
+            Segmented(listOf(RecipeLayout.List to stringResource(R.string.layout_list), RecipeLayout.Grid to stringResource(R.string.layout_grid)), s.layout) { l -> onUpdate { it.copy(layout = l) } }
             Label(stringResource(R.string.hand))
             Segmented(listOf(Hand.Right to stringResource(R.string.hand_right), Hand.Left to stringResource(R.string.hand_left)), s.hand) { h -> onUpdate { it.copy(hand = h) } }
+            Label(stringResource(R.string.start_tab))
+            Segmented(
+                listOf(Tab.Recipes to stringResource(R.string.tab_recipes), Tab.Dough to stringResource(R.string.tab_dough), Tab.Shopping to stringResource(R.string.tab_shopping), Tab.Tools to stringResource(R.string.tab_tools)),
+                s.startTab,
+            ) { t -> onUpdate { it.copy(startTab = t) } }
+
+            Header(stringResource(R.string.settings_language))
+            val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+            Segmented(
+                listOf("" to stringResource(R.string.follow_system), "en" to "English", "es" to "Español"),
+                selected = when { current.startsWith("es") -> "es"; current.startsWith("en") -> "en"; else -> "" },
+            ) { tag -> AppCompatDelegate.setApplicationLocales(if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)) }
 
             Header(stringResource(R.string.settings_kitchen))
             Label(stringResource(R.string.cup_size))
@@ -199,7 +203,7 @@ private fun accentName(a: Accent) = when (a) {
 
 @Composable
 private fun Header(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp))
+    Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp, bottom = 8.dp).semantics { heading() })
 }
 
 @Composable
@@ -209,9 +213,11 @@ private fun Label(text: String) {
 
 @Composable
 private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        options.forEachIndexed { i, (value, label) ->
-            SegmentedButton(selected = value == selected, onClick = { onSelect(value) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { Text(label, maxLines = 1) }
+    Column(Modifier.padding(horizontal = 16.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.chunked(if (options.size == 4) 2 else 3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (value, label) -> PillChoice(label, value == selected, Modifier.weight(1f)) { onSelect(value) } }
+            }
         }
     }
 }

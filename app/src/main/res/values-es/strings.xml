@@ -13,9 +13,14 @@
     <string name="add">Agregar</string>
     <string name="add_flour">Harina</string>
     <string name="add_item_placeholder">Agregar: 500 g harina</string>
+    <string name="add_link">Link</string>
+    <string name="add_link_hint">Pega o comparte la página</string>
     <string name="add_photo">Galería</string>
     <string name="add_recipe">Agregar receta</string>
+    <string name="add_text">Texto</string>
     <string name="add_to_shopping">Agregar a la lista de compras</string>
+    <string name="add_write">Escribir</string>
+    <string name="add_write_hint">Desde cero</string>
     <string name="added_to_shopping">Agregado a la lista de compras</string>
     <string name="adjust">Ajustar</string>
     <string name="advanced_dough">Modo avanzado de masas</string>
@@ -110,7 +115,7 @@
     <string name="edit_recipe">Editar receta</string>
     <string name="egg_ratio">Huevo</string>
     <string name="eggs_approx">≈ %1$s huevos (50 g cada uno, sin cáscara)</string>
-    <string name="empty_recipes_body">Escribe las tuyas o importa una de cualquier sitio web con su link.</string>
+    <string name="empty_recipes_body">Agrega la primera con el botón +: desde un link, desde un texto o escrita por ti.</string>
     <string name="empty_recipes_title">Tu recetario está vacío</string>
     <string name="empty_shopping_body">Agrega cosas abajo, o desde una receta con el botón del carrito.</string>
     <string name="empty_shopping_title">Nada que comprar</string>
@@ -169,22 +174,19 @@
     <string name="import_backup">Importar respaldo</string>
     <string name="import_blocked">Este sitio no permite descargas automáticas. Copia el texto de la receta y pégalo.</string>
     <string name="import_failed">No se pudo abrir la página. Revisa el link y tu conexión.</string>
-    <string name="import_link">Importar desde un link</string>
     <string name="import_link_explain">La mayoría de los sitios de recetas incluye la receta como datos estructurados: llegan título, ingredientes, pasos, tiempos y foto, y todas las cantidades se pasan a métrico. La revisas antes de guardar.</string>
-    <string name="import_link_hint">Pega un link o compártelo desde el navegador</string>
     <string name="import_no_recipe">No se encontró una receta en esa página. Copia el texto y pégalo.</string>
     <string name="import_recipe">Importar receta</string>
     <string name="import_review">Importada: revísala antes de guardar</string>
-    <string name="import_text">Pegar texto</string>
     <string name="import_text_explain">Escribe un título y luego los encabezados \"Ingredientes\" y \"Preparación\". Sin encabezados, las líneas que empiezan con una cantidad son ingredientes.</string>
-    <string name="import_text_hint">Desde un mensaje, una nota o un libro</string>
+    <string name="import_text_hint">Un mensaje o una nota</string>
     <string name="importing">Importando…</string>
     <string name="in_total">en total</string>
     <string name="inches">Pulgadas</string>
     <string name="ingredient">Ingrediente</string>
     <string name="ingredients">Ingredientes</string>
     <string name="ingredients_help">Uno por línea. Una línea como \"Salsa:\" inicia una sección. Tazas, cucharadas y onzas pasan a métrico.</string>
-    <string name="ingredients_hint">Toca para tachar · mantén presionado: \"Tengo…\"</string>
+    <string name="ingredients_hint">Toca para tachar. Mantén presionado uno para decir cuánto tienes.</string>
     <string name="ingredients_placeholder">500 g harina\n2 cdas de aceite de oliva\n3 huevos\nsal a gusto</string>
     <string name="item_removed">Quitado</string>
     <string name="keep_screen_on">Pantalla encendida al cocinar</string>
@@ -204,6 +206,8 @@
     <string name="log_bake">La hice</string>
     <string name="log_bake_body">Guarda esta masa en tu historial, con notas para afinar la próxima.</string>
     <string name="log_bake_short">Anótala en tu historial, con notas</string>
+    <string name="made_today">La hiciste hoy</string>
+    <string name="made_yesterday">La hiciste ayer</string>
     <string name="make_dough">Hacer esta masa</string>
     <string name="malt">Malta diastásica</string>
     <string name="mark_cooked">Marcar como cocinada</string>
@@ -218,14 +222,14 @@
     <string name="mode_portions">Porciones</string>
     <string name="mode_round">Diámetro</string>
     <string name="mode_total">Total</string>
-    <string name="more">Más</string>
+    <string name="more">Más opciones</string>
     <string name="more_actions">Más opciones</string>
     <string name="more_amount">Más</string>
     <string name="multiply_by">Multiplica la receta por</string>
     <string name="my_formulas">Mis fórmulas</string>
+    <string name="n_of_total">%1$d de %2$d</string>
     <string name="name">Nombre</string>
     <string name="new_recipe">Nueva receta</string>
-    <string name="new_recipe_hint">Escríbela tú</string>
     <string name="next">Siguiente</string>
     <string name="no_bakes">Aún no hay horneadas</string>
     <string name="no_bakes_body">Toca \"La hice\" después de cada masa para guardar notas.</string>
@@ -240,6 +244,7 @@
     <string name="notes">Notas</string>
     <string name="open">Abrir</string>
     <string name="original_was">originalmente \"%1$s\"</string>
+    <string name="oven_at">Horno a %1$s</string>
     <string name="oven_times_warning">Los tiempos de horno no cambian en proporción: revisa la cocción.</string>
     <string name="pan_converter">Tamaños de molde</string>
     <string name="pan_mine">Tu molde</string>
@@ -261,6 +266,7 @@
     <string name="prep_min">Prep. (min)</string>
     <string name="preview">Cómo se entendió</string>
     <string name="previous">Anterior</string>
+    <string name="rating">Tu nota</string>
     <string name="ready_hint">Elige cuándo vas a hornear y mira cuándo empezar.</string>
     <string name="ready_when">¿Para cuándo?</string>
     <string name="recipe_deleted">Receta eliminada</string>
@@ -291,20 +297,21 @@
     <string name="scale_by_pan">Ajustar por molde</string>
     <string name="scale_by_pan_body">Las cantidades cambian según la superficie del molde.</string>
     <string name="scale_factor">× %1$s</string>
-    <string name="scaled_reset">Ajustada × %1$s · toca para volver</string>
+    <string name="scaled_reset">Ajustada × %1$s. Toca para volver</string>
     <string name="schedule">Cronograma</string>
-    <string name="schedule_hint">Indica cuándo horneas; las etapas se cuentan hacia atrás desde ahí.</string>
     <string name="schedule_past">Algunas etapas ya pasaron: hornea más tarde o acorta la fermentación.</string>
-    <string name="search_recipes">Buscar recetas</string>
+    <string name="search_recipes">Buscar receta o ingrediente</string>
+    <string name="see_photos">Ver fotos</string>
     <string name="servings">Porciones</string>
     <string name="settings">Ajustes</string>
-    <string name="settings_appearance">Apariencia</string>
     <string name="settings_backup">Respaldo</string>
     <string name="settings_body">Idioma, tema, unidades, respaldo</string>
     <string name="settings_kitchen">Cocina</string>
     <string name="settings_language">Idioma</string>
+    <string name="settings_personalize">A tu gusto</string>
     <string name="share">Compartir</string>
     <string name="share_import">Importar receta</string>
+    <string name="show_only">Mostrar solo</string>
     <string name="simple_mode">Usar la pantalla simple</string>
     <string name="size">Tamaño</string>
     <string name="sort">Ordenar</string>
@@ -326,8 +333,10 @@
     <string name="stage_out">Sacar del refrigerador</string>
     <string name="stage_preferment">Preparar el %1$s</string>
     <string name="stand_mixer">Batidora</string>
+    <string name="stars_of_five">%1$d de 5</string>
     <string name="start">Iniciar</string>
-    <string name="start_cooking">Cocinar</string>
+    <string name="start_cooking">Empezar a cocinar</string>
+    <string name="start_tab">Abrir la app en</string>
     <string name="step_cold">Guárdala tapada en el refrigerador %1$s.</string>
     <string name="step_cold_note">Sirve de 2 a 4 días; 3 es lo ideal.</string>
     <string name="step_dissolve">Mezcla %1$s hasta que se disuelva.</string>
@@ -384,7 +393,6 @@
     <string name="timer_paused_at">En pausa · quedan %1$s</string>
     <string name="timer_plus_minute">+1 min</string>
     <string name="timer_resume">Seguir</string>
-    <string name="timer_started">Temporizador iniciado</string>
     <string name="timer_stop">Detener</string>
     <string name="title">Título</string>
     <string name="tool_converter">Conversor</string>
@@ -393,7 +401,6 @@
     <string name="tool_tables_body">Horno, temperaturas seguras, sustituciones</string>
     <string name="tool_timers">Temporizadores</string>
     <string name="tool_timers_body">Varios a la vez, aun con la app cerrada</string>
-    <string name="total">Total</string>
     <string name="total_dough">Masa total</string>
     <string name="tsp_short">cdta</string>
     <string name="turn_off">Desactivar</string>
@@ -414,6 +421,7 @@
     <string name="unit_converter">Unidades a métrico</string>
     <string name="unit_to_taste">a gusto</string>
     <string name="update">Actualizar</string>
+    <string name="view_options">Filtrar y ordenar</string>
     <string name="volume">Volumen</string>
     <string name="waste">Extra por merma</string>
     <string name="water_at">Agua a</string>
@@ -465,15 +473,20 @@
         <item quantity="other">%d días</item>
         <item quantity="many">%d días</item>
     </plurals>
+    <plurals name="made_days_ago">
+        <item quantity="one">La hiciste hace %d día</item>
+        <item quantity="other">La hiciste hace %d días</item>
+        <item quantity="many">La hiciste hace %d días</item>
+    </plurals>
     <plurals name="missing_n">
         <item quantity="one">Falta %1$d: %2$s</item>
         <item quantity="other">Faltan %1$d: %2$s</item>
         <item quantity="many">Faltan %1$d: %2$s</item>
     </plurals>
-    <plurals name="recipe_count">
-        <item quantity="one">%d receta</item>
-        <item quantity="other">%d recetas</item>
-        <item quantity="many">%d recetas</item>
+    <plurals name="saved_n">
+        <item quantity="one">%d guardada</item>
+        <item quantity="other">%d guardadas</item>
+        <item quantity="many">%d guardadas</item>
     </plurals>
     <plurals name="servings_n">
         <item quantity="one">%1$s porción</item>

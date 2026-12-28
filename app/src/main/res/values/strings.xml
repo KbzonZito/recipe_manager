@@ -13,9 +13,14 @@
     <string name="add">Add</string>
     <string name="add_flour">Flour</string>
     <string name="add_item_placeholder">Add an item: 500 g flour</string>
+    <string name="add_link">Link</string>
+    <string name="add_link_hint">Paste or share the page</string>
     <string name="add_photo">Gallery</string>
     <string name="add_recipe">Add recipe</string>
+    <string name="add_text">Text</string>
     <string name="add_to_shopping">Add to shopping list</string>
+    <string name="add_write">Write</string>
+    <string name="add_write_hint">From scratch</string>
     <string name="added_to_shopping">Added to the shopping list</string>
     <string name="adjust">Adjust</string>
     <string name="advanced_dough">Advanced dough mode</string>
@@ -110,7 +115,7 @@
     <string name="edit_recipe">Edit recipe</string>
     <string name="egg_ratio">Egg</string>
     <string name="eggs_approx">≈ %1$s eggs (50 g each, without shell)</string>
-    <string name="empty_recipes_body">Write your own, or import one from any website with its link.</string>
+    <string name="empty_recipes_body">Add the first one with the + button: from a link, from text or written by you.</string>
     <string name="empty_recipes_title">Your recipe book is empty</string>
     <string name="empty_shopping_body">Add items below, or from a recipe with the cart button.</string>
     <string name="empty_shopping_title">Nothing to buy</string>
@@ -169,22 +174,19 @@
     <string name="import_backup">Import backup</string>
     <string name="import_blocked">This site does not allow automatic downloads. Copy the recipe text and paste it instead.</string>
     <string name="import_failed">Could not open the page. Check the link and your connection.</string>
-    <string name="import_link">Import from a link</string>
     <string name="import_link_explain">Most recipe sites include the recipe as structured data: title, ingredients, steps, times and photo come in, and every amount is converted to metric. You review it before saving.</string>
-    <string name="import_link_hint">Paste a link, or share it from the browser</string>
     <string name="import_no_recipe">No recipe found on that page. Copy its text and paste it instead.</string>
     <string name="import_recipe">Import recipe</string>
     <string name="import_review">Imported: review before saving</string>
-    <string name="import_text">Paste text</string>
     <string name="import_text_explain">Write a title, then \"Ingredients\" and \"Steps\" headings. Without headings, lines starting with an amount are ingredients.</string>
-    <string name="import_text_hint">From a message, a note or a book</string>
+    <string name="import_text_hint">A message or a note</string>
     <string name="importing">Importing…</string>
     <string name="in_total">in total</string>
     <string name="inches">Inches</string>
     <string name="ingredient">Ingredient</string>
     <string name="ingredients">Ingredients</string>
     <string name="ingredients_help">One per line. A line like \"Sauce:\" starts a section. Cups, spoons and ounces become metric.</string>
-    <string name="ingredients_hint">Tap to cross off · long press: \"I have…\"</string>
+    <string name="ingredients_hint">Tap to cross off. Hold one to say how much you have.</string>
     <string name="ingredients_placeholder">500 g flour\n2 tbsp olive oil\n3 eggs\nsalt to taste</string>
     <string name="item_removed">Removed</string>
     <string name="keep_screen_on">Screen on while cooking</string>
@@ -204,6 +206,8 @@
     <string name="log_bake">I made it</string>
     <string name="log_bake_body">Save this dough in your log, with notes to tune the next one.</string>
     <string name="log_bake_short">Add it to your log, with notes</string>
+    <string name="made_today">You made it today</string>
+    <string name="made_yesterday">You made it yesterday</string>
     <string name="make_dough">Make this dough</string>
     <string name="malt">Diastatic malt</string>
     <string name="mark_cooked">Mark as cooked</string>
@@ -218,14 +222,14 @@
     <string name="mode_portions">Portions</string>
     <string name="mode_round">Diameter</string>
     <string name="mode_total">Total</string>
-    <string name="more">More</string>
+    <string name="more">More options</string>
     <string name="more_actions">More options</string>
     <string name="more_amount">More</string>
     <string name="multiply_by">Multiply the recipe by</string>
     <string name="my_formulas">My formulas</string>
+    <string name="n_of_total">%1$d of %2$d</string>
     <string name="name">Name</string>
     <string name="new_recipe">New recipe</string>
-    <string name="new_recipe_hint">Write it yourself</string>
     <string name="next">Next</string>
     <string name="no_bakes">No bakes yet</string>
     <string name="no_bakes_body">Tap \"I made it\" after each dough to keep notes.</string>
@@ -240,6 +244,7 @@
     <string name="notes">Notes</string>
     <string name="open">Open</string>
     <string name="original_was">originally \"%1$s\"</string>
+    <string name="oven_at">Oven at %1$s</string>
     <string name="oven_times_warning">Baking times do not scale with the size: check doneness.</string>
     <string name="pan_converter">Pan sizes</string>
     <string name="pan_mine">Your pan</string>
@@ -261,6 +266,7 @@
     <string name="prep_min">Prep (min)</string>
     <string name="preview">How it was understood</string>
     <string name="previous">Back</string>
+    <string name="rating">Your rating</string>
     <string name="ready_hint">Choose when you will bake and see when to start.</string>
     <string name="ready_when">Ready by…</string>
     <string name="recipe_deleted">Recipe deleted</string>
@@ -291,20 +297,21 @@
     <string name="scale_by_pan">Scale by pan size</string>
     <string name="scale_by_pan_body">Amounts change with the pan\'s area.</string>
     <string name="scale_factor">× %1$s</string>
-    <string name="scaled_reset">Scaled × %1$s · tap to reset</string>
+    <string name="scaled_reset">Scaled × %1$s. Tap to go back</string>
     <string name="schedule">Timeline</string>
-    <string name="schedule_hint">Tell when you bake; the steps are counted back from there.</string>
     <string name="schedule_past">Some steps are already in the past: bake later or shorten the fermentation.</string>
-    <string name="search_recipes">Search recipes</string>
+    <string name="search_recipes">Search recipe or ingredient</string>
+    <string name="see_photos">See photos</string>
     <string name="servings">Servings</string>
     <string name="settings">Settings</string>
-    <string name="settings_appearance">Appearance</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_body">Language, theme, units, backup</string>
     <string name="settings_kitchen">Kitchen</string>
     <string name="settings_language">Language</string>
+    <string name="settings_personalize">Make it yours</string>
     <string name="share">Share</string>
     <string name="share_import">Import recipe</string>
+    <string name="show_only">Show only</string>
     <string name="simple_mode">Use the simple screen</string>
     <string name="size">Size</string>
     <string name="sort">Sort</string>
@@ -326,8 +333,10 @@
     <string name="stage_out">Out of the fridge</string>
     <string name="stage_preferment">Make the %1$s</string>
     <string name="stand_mixer">Stand mixer</string>
+    <string name="stars_of_five">%1$d of 5</string>
     <string name="start">Start</string>
-    <string name="start_cooking">Cook</string>
+    <string name="start_cooking">Start cooking</string>
+    <string name="start_tab">Open the app on</string>
     <string name="step_cold">Put it in the fridge, covered, for %1$s.</string>
     <string name="step_cold_note">From 2 to 4 days works; 3 is best.</string>
     <string name="step_dissolve">Stir %1$s together until dissolved.</string>
@@ -384,7 +393,6 @@
     <string name="timer_paused_at">Paused · %1$s left</string>
     <string name="timer_plus_minute">+1 min</string>
     <string name="timer_resume">Resume</string>
-    <string name="timer_started">Timer started</string>
     <string name="timer_stop">Stop</string>
     <string name="title">Title</string>
     <string name="tool_converter">Converter</string>
@@ -393,7 +401,6 @@
     <string name="tool_tables_body">Oven, safe temperatures, substitutions</string>
     <string name="tool_timers">Timers</string>
     <string name="tool_timers_body">Several at once, even with the app closed</string>
-    <string name="total">Total</string>
     <string name="total_dough">Total dough</string>
     <string name="tsp_short">tsp</string>
     <string name="turn_off">Turn off</string>
@@ -414,6 +421,7 @@
     <string name="unit_converter">Units to metric</string>
     <string name="unit_to_taste">to taste</string>
     <string name="update">Update</string>
+    <string name="view_options">Filter and sort</string>
     <string name="volume">Volume</string>
     <string name="waste">Extra for losses</string>
     <string name="water_at">Water at</string>
@@ -460,13 +468,17 @@
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
     </plurals>
+    <plurals name="made_days_ago">
+        <item quantity="one">You made it %d day ago</item>
+        <item quantity="other">You made it %d days ago</item>
+    </plurals>
     <plurals name="missing_n">
         <item quantity="one">Missing %1$d: %2$s</item>
         <item quantity="other">Missing %1$d: %2$s</item>
     </plurals>
-    <plurals name="recipe_count">
-        <item quantity="one">%d recipe</item>
-        <item quantity="other">%d recipes</item>
+    <plurals name="saved_n">
+        <item quantity="one">%d saved</item>
+        <item quantity="other">%d saved</item>
     </plurals>
     <plurals name="servings_n">
         <item quantity="one">%1$s serving</item>
