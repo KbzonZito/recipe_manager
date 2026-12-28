@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Las recetas ahora son platos: con su foto o, si no tienen, con un dibujo de lo que son.
+- Al abrir una receta su plato crece hasta la página y vuelve a su lugar al salir; una receta nueva cae en la lista.
+- Página de receta nueva: ingredientes y pasos en dos pestañas, temperatura del horno a la vista y todos los botones abajo.
+- Buscar, filtrar, ordenar y agregar quedan juntos abajo, al alcance del pulgar. También en Compras.
+- El temporizador en curso se ve en Recetas, en la receta y al cocinar, con el tiempo que falta.
+- En tablet, la lista y la receta se ven lado a lado.
+- Ajustes: elige en qué pestaña se abre la app.
+- Ícono y pantalla de arranque nuevos.
+- El número de Compras ya no cuenta los básicos ocultos.
+
 ## [0.2.0] - 2026-12-28
 
 - Masas, más simple: arriba qué pesar y abajo tamaño, cantidad y grosor. La calculadora completa sigue en el modo avanzado.

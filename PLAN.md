@@ -1,12 +1,12 @@
 # Recetario: hoja de ruta
 
-> Estado: **0.1.0 publicada (fases 0–14); 0.2.0 publicada (fases 15–18)** · Creado: 2026-12-20 · Actualizado: 2026-12-28
+> Estado: **0.1.0 publicada (fases 0–14); 0.2.0 publicada (fases 15–18); 0.3 lista, sin publicar (fases 19–20)** · Creado: 2026-12-20 · Actualizado: 2026-12-28
 >
 > **Lo que sigue** (planeado, sin empezar): recetas con el estilo nuevo, más formas de agregar recetas y Haiku opcional. Ver "Después de la 0.1".
 >
 > Probado en el emulador (teléfono, claro/oscuro, EN/ES): calculadora, cronograma, importación por texto con conversión a métrico y °F → °C, escalado, lista de compras, temporizadores con alarma, conversor y tablas. 43 tests de `core`.
 >
-> Pendiente antes de la 1.0: vista lista + detalle en tablet (fase 14), batería de HTML guardado de 15–20 sitios (fase 8), prueba de temporizadores en One UI (fase 9), restauración de respaldo en otro equipo (fase 13), revisión con TalkBack (fase 14) y los criterios de uso real de abajo.
+> Pendiente antes de la 1.0: batería de HTML guardado de 15–20 sitios (fase 8), prueba de temporizadores en One UI (fase 9), restauración de respaldo en otro equipo (fase 13), revisión con TalkBack (fase 14) y los criterios de uso real de abajo.
 > App Android para guardar, buscar e importar recetas, con una **calculadora de masas** pensada sobre todo para pizza (y pan, focaccia, pasta…), conversor de unidades, escalado de porciones, temporizadores, lista de compras, modo cocina y tablas de referencia. **Todo en sistema métrico**; las cucharadas, tazas, onzas y °F solo existen para convertirlas.
 
 Niveles de pensamiento (esfuerzo sugerido para Claude):
@@ -374,7 +374,7 @@ Con **tu propia API key**, como en Bookloft. La key **nunca va en el APK ni en e
 | 16 | Motor de masas | 🟠 | ✅ Proporciones y grosores nuevos, sin gluten, levadura fija para 2–4 días, ayuda en cucharadas. Tests contra la tabla de arriba y contra fórmulas guardadas en la 0.1. |
 | 17 | Base visual | 🟠 | ✅ Colores, letra, formas y borde en el tema; paso desde los ajustes actuales. Test de contraste en todas las combinaciones. |
 | 18 | Pantalla Masas | 🟠 | ✅ Los tres controles, Ajustar, ¿Para cuándo?, Hacer esta masa, Modo avanzado. |
-| 19 | Recetas | 🟠 | Lista de platos, **qué muestra el plato de una receta sin foto**, detalle, editor, modo cocina y barra. Lista + detalle en tablet, pendiente de la fase 14. |
+| 19 | Recetas | 🟠 | Lista de platos, un dibujo según el título y los ingredientes cuando no hay foto (`PlateDrawing`), detalle, editor, modo cocina y barra. Lista + detalle en tablet. |
 | 20 | Compras, Herramientas y ajustes | 🟡 | El mismo estilo, pestaña de personalización, ícono y arranque. |
 | 21 | Agregar sin IA | 🟠 | Foto, captura, PDF, dictado, varios links, Por revisar y versiones. |
 | 22 | Hoy, Diario y voz | 🟡 | ¿Qué cocino hoy?, Diario y leer en voz alta. Cambia la base de datos: migración con test. |
@@ -393,7 +393,7 @@ Con **tu propia API key**, como en Bookloft. La key **nunca va en el APK ni en e
 
 ### Pendiente de decidir
 
-- **Recetas sin foto** (fase 19): el plato vacío se repite mucho. Opciones: un dibujo simple en el centro según los ingredientes, la inicial, o un color de borde por etiqueta. Recomendado: el dibujo.
+- ~~Recetas sin foto~~: decidido el 2026-12-28, un dibujo simple según los ingredientes.
 - **Pestañas**: seguir con Recetas · Masas · Compras · Herramientas, o sumar Hoy en la fase 22. Recomendado: Hoy como encabezado de Recetas, sin quinta pestaña.
 - **Levadura para el mismo día o el día siguiente** 🔬: la referencia solo cubre 2–4 días. Hasta probarlas en tu cocina, van marcadas como estimación.
 

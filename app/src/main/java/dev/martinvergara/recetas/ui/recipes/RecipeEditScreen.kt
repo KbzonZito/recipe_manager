@@ -87,12 +87,12 @@ import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.ui.Drafts
 import dev.martinvergara.recetas.ui.ImportInfo
 import dev.martinvergara.recetas.ui.Navigator
-import dev.martinvergara.recetas.ui.RecipeRoute
 import dev.martinvergara.recetas.ui.components.EnamelPanel
 import dev.martinvergara.recetas.ui.components.PanelOverlap
 import dev.martinvergara.recetas.ui.components.amountText
 import dev.martinvergara.recetas.ui.components.decimalSeparator
 import dev.martinvergara.recetas.ui.components.isSpanish
+import dev.martinvergara.recetas.ui.theme.LocalEnamel
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -128,7 +128,7 @@ fun RecipeEditScreen(id: Long, draftKey: String?, navigator: Navigator) {
         saving = true
         scope.launch {
             val newId = Graph.recipes.save(d, settings.cup.system, spanish)
-            if (id == 0L) navigator.replace(RecipeRoute(newId)) else navigator.back()
+            if (id == 0L) navigator.recipeAdded(newId) else navigator.back()
         }
     }
 
@@ -301,8 +301,9 @@ private fun PhotosRow(photos: List<String>, onChange: (List<String>) -> Unit) {
             Box(Modifier.animateItem()) {
                 AsyncImage(
                     Graph.photos.file(p), null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(104.dp).clip(RoundedCornerShape(20.dp))
-                        .then(if (index == 0) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp)) else Modifier)
+                    modifier = Modifier.size(104.dp)
+                        // The first one is the cover: it goes on the plate
+                        .then(if (index == 0) Modifier.background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).border(3.dp, LocalEnamel.current.rim, CircleShape).padding(7.dp).clip(CircleShape) else Modifier.clip(RoundedCornerShape(20.dp)))
                         .clickable { if (index > 0) onChange(listOf(p) + (photos - p)) },
                 )
                 if (index == 0) Icon(Icons.Rounded.Star, stringResource(R.string.cover), Modifier.align(Alignment.BottomStart).padding(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape).padding(3.dp).size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)

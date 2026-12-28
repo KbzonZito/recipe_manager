@@ -1,8 +1,5 @@
 package dev.martinvergara.recetas.ui.components
 
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.LocalTextStyle
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -17,6 +14,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,11 +30,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -46,6 +49,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -56,6 +60,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -63,9 +68,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.ui.theme.LocalEnamel
@@ -180,7 +189,9 @@ fun PillChoice(label: String, selected: Boolean, modifier: Modifier = Modifier, 
     Box(
         modifier.heightIn(min = 48.dp).clip(CircleShape).background(fill).selectable(selected, role = Role.RadioButton) { haptic(); onClick() }.padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = ink, style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
+    ) {
+        CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyLarge.copy(color = ink, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)) { FitText(label) }
+    }
 }
 
 /** One line that shrinks a little instead of being cut when the system text is large. */
@@ -261,3 +272,40 @@ fun EmptyState(icon: ImageVector, title: String, body: String, modifier: Modifie
 
 /** Padding at the bottom of scrolling content so the last item clears bottom bars and buttons. */
 val BottomClearance = PaddingValues(bottom = 120.dp)
+
+/** A field shaped like a pill, with the rim around it. */
+@Composable
+fun PillField(
+    value: String,
+    onChange: (String) -> Unit,
+    hint: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    action: ImeAction = ImeAction.Search,
+    onAction: () -> Unit = {},
+    trailing: @Composable () -> Unit = {},
+) {
+    val scheme = MaterialTheme.colorScheme
+    val keyboard = LocalSoftwareKeyboardController.current
+    BasicTextField(
+        value, onChange, modifier.heightIn(min = 52.dp),
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+        cursorBrush = SolidColor(scheme.primary),
+        keyboardOptions = KeyboardOptions(imeAction = action),
+        keyboardActions = KeyboardActions { onAction(); if (action == ImeAction.Search) keyboard?.hide() },
+        decorationBox = { field ->
+            Row(Modifier.border(3.dp, LocalEnamel.current.rim, CircleShape).padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Icon(icon, null, tint = scheme.onSurfaceVariant)
+                    Spacer(Modifier.size(12.dp))
+                }
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty()) Text(hint, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    field()
+                }
+                trailing()
+            }
+        },
+    )
+}

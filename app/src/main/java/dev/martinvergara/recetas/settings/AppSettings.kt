@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.martinvergara.recetas.core.units.VolumeSystem
+import dev.martinvergara.recetas.ui.Tab
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -44,7 +45,9 @@ data class AppSettings(
     val accent: Accent = Accent.Enamel,
     val hand: Hand = Hand.Right,
     val density: Density = Density.Comfortable,
-    val layout: RecipeLayout = RecipeLayout.Grid,
+    val layout: RecipeLayout = RecipeLayout.List,
+    /** What the app opens on. */
+    val startTab: Tab = Tab.Recipes,
     val cup: CupSize = CupSize.Us,
     /** "≈ 1 tbsp" next to small volumes. */
     val spoonHints: Boolean = true,
@@ -78,6 +81,7 @@ private object Keys {
     val hand = stringPreferencesKey("hand")
     val density = stringPreferencesKey("density")
     val layout = stringPreferencesKey("layout")
+    val startTab = stringPreferencesKey("start_tab")
     val cup = stringPreferencesKey("cup")
     val spoonHints = booleanPreferencesKey("spoon_hints")
     val haptics = booleanPreferencesKey("haptics")
@@ -86,7 +90,7 @@ private object Keys {
     val lastBackupAt = longPreferencesKey("last_backup_at")
     val keepScreenOn = booleanPreferencesKey("keep_screen_on")
     val advancedDough = booleanPreferencesKey("advanced_dough")
-    /** Written since 0.2, when the app got its own colors. */
+    /** Written since 0.2, when the app got its own colors (2); 3 since recipes are plates. */
     val look = intPreferencesKey("look")
 }
 
@@ -100,7 +104,9 @@ internal fun Preferences.read(): AppSettings {
         accent = if (this[Keys.look] == null && this[Keys.dynamicColor] != false) d.accent else this[Keys.accent].toEnum(d.accent),
         hand = this[Keys.hand].toEnum(d.hand),
         density = this[Keys.density].toEnum(d.density),
-        layout = this[Keys.layout].toEnum(d.layout),
+        // Until 0.2 the grid was the default and got saved along with any other change
+        layout = if ((this[Keys.look] ?: 0) < 3) d.layout else this[Keys.layout].toEnum(d.layout),
+        startTab = this[Keys.startTab].toEnum(d.startTab),
         cup = this[Keys.cup].toEnum(d.cup),
         spoonHints = this[Keys.spoonHints] ?: d.spoonHints,
         haptics = this[Keys.haptics] ?: d.haptics,
@@ -119,6 +125,7 @@ internal fun MutablePreferences.write(s: AppSettings) {
     this[Keys.hand] = s.hand.name
     this[Keys.density] = s.density.name
     this[Keys.layout] = s.layout.name
+    this[Keys.startTab] = s.startTab.name
     this[Keys.cup] = s.cup.name
     this[Keys.spoonHints] = s.spoonHints
     this[Keys.haptics] = s.haptics
@@ -127,7 +134,7 @@ internal fun MutablePreferences.write(s: AppSettings) {
     this[Keys.lastBackupAt] = s.lastBackupAt
     this[Keys.keepScreenOn] = s.keepScreenOnCooking
     this[Keys.advancedDough] = s.advancedDough
-    this[Keys.look] = 2
+    this[Keys.look] = 3
 }
 
 /** Stored enum name back to its value; unknown names (renamed in an update) fall back to [default]. */

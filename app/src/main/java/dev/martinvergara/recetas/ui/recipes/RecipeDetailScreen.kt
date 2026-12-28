@@ -1,23 +1,33 @@
 package dev.martinvergara.recetas.ui.recipes
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,11 +37,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
@@ -40,68 +54,76 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.LocalPizza
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import coil3.compose.AsyncImage
 import dev.martinvergara.recetas.Graph
 import dev.martinvergara.recetas.R
 import dev.martinvergara.recetas.core.dough.DoughCalculator
+import dev.martinvergara.recetas.core.drawing.PlateDrawing
 import dev.martinvergara.recetas.core.model.IngredientData
 import dev.martinvergara.recetas.core.parse.Durations
 import dev.martinvergara.recetas.core.parse.IngredientParser
+import dev.martinvergara.recetas.core.parse.Oven
 import dev.martinvergara.recetas.core.scale.Pan
 import dev.martinvergara.recetas.core.scale.Scaler
 import dev.martinvergara.recetas.core.units.MetricUnit
@@ -109,15 +131,25 @@ import dev.martinvergara.recetas.data.FullRecipe
 import dev.martinvergara.recetas.data.ShoppingActions
 import dev.martinvergara.recetas.data.StepEntity
 import dev.martinvergara.recetas.data.toData
+import dev.martinvergara.recetas.settings.Hand
 import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.timers.Timers
 import dev.martinvergara.recetas.ui.CookRoute
 import dev.martinvergara.recetas.ui.EditRoute
 import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.Tab
+import dev.martinvergara.recetas.ui.TimersRoute
+import dev.martinvergara.recetas.ui.components.AnimatedNumber
+import dev.martinvergara.recetas.ui.components.CheckCircle
+import dev.martinvergara.recetas.ui.components.EnamelPanel
+import dev.martinvergara.recetas.ui.components.FitText
 import dev.martinvergara.recetas.ui.components.LocalSnacks
+import dev.martinvergara.recetas.ui.components.PanelOverlap
+import dev.martinvergara.recetas.ui.components.RecipePlate
+import dev.martinvergara.recetas.ui.components.TimerPill
 import dev.martinvergara.recetas.ui.components.amountText
 import dev.martinvergara.recetas.ui.components.decimalSeparator
+import dev.martinvergara.recetas.ui.components.grams
 import dev.martinvergara.recetas.ui.components.isSpanish
 import dev.martinvergara.recetas.ui.components.minutesText
 import dev.martinvergara.recetas.ui.components.number
@@ -125,16 +157,25 @@ import dev.martinvergara.recetas.ui.components.rememberHaptic
 import dev.martinvergara.recetas.ui.components.rememberWithNotifications
 import dev.martinvergara.recetas.ui.components.spoonHintText
 import dev.martinvergara.recetas.ui.components.styleName
+import dev.martinvergara.recetas.ui.components.travels
 import dev.martinvergara.recetas.ui.dough.DoughSession
 import dev.martinvergara.recetas.ui.dough.decodeParams
+import dev.martinvergara.recetas.ui.theme.LocalEnamel
+import dev.martinvergara.recetas.ui.theme.TABULAR
+import kotlin.math.ceil
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+/** A recipe. [embedded] next to the list on wide screens, where there is nothing to go back to. */
 @Composable
-fun RecipeDetailScreen(id: Long, navigator: Navigator) {
+fun RecipeDetailScreen(id: Long, navigator: Navigator, embedded: Boolean = false) {
     val full by remember(id) { Graph.recipes.observe(id) }.collectAsStateWithLifecycle(null)
-    val recipe = full ?: run {
-        Box(Modifier.fillMaxSize())
+    val recipe = full
+    // Until the recipe is read, what the list already knew: the plate needs somewhere to land
+    val peek = remember(id) { navigator.peek?.takeIf { it.recipe.id == id } }
+    if (recipe == null) {
+        Column(Modifier.fillMaxSize()) {
+            if (peek != null) PlateHeader(peek.photo, drawingOf(peek), peek.recipe.title, id, side = false)
+        }
         return
     }
     val context = LocalContext.current
@@ -145,94 +186,140 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator) {
     val decimal = decimalSeparator()
     val r = recipe.recipe
     var factor by rememberSaveable(id) { mutableDoubleStateOf(1.0) }
+    var showSteps by rememberSaveable(id) { mutableStateOf(false) }
+    val crossed = rememberSaveable(id, saver = listSaver({ it.toList() }, { it.toMutableStateList() })) { mutableStateListOf<Int>() }
     var menu by remember { mutableStateOf(false) }
+    var photos by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var scaleSheet by remember { mutableStateOf(false) }
     var haveFor by remember { mutableStateOf<IngredientData?>(null) }
-    val ingredients = remember(recipe.ingredients, factor) { recipe.ingredients.map { Scaler.scale(it.toData(), factor) } }
+    val originals = remember(recipe.ingredients) { recipe.ingredients.map { it.toData() } }
+    val ingredients = remember(originals, factor) { originals.map { Scaler.scale(it, factor) } }
+    val drawing = remember(r.title, originals) { PlateDrawing.of(r.title, originals.map { it.name }) }
     val addedMsg = stringResource(R.string.added_to_shopping)
     val deletedMsg = stringResource(R.string.recipe_deleted)
     val undo = stringResource(R.string.undo)
     val cookedMsg = stringResource(R.string.marked_cooked)
 
-    Scaffold(
-        bottomBar = {
-            BottomAppBar(
-                actions = {
+    Column(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val wide = maxWidth > 700.dp
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = PanelOverlap + 24.dp)) {
+                PlateHeader(
+                    recipe.photos.firstOrNull()?.fileName, drawing, r.title, id, side = wide,
+                    onPhoto = if (recipe.photos.isEmpty()) null else ({ photos = true }),
+                ) { MetaLine(recipe) }
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (r.description.isNotBlank()) Text(r.description, style = MaterialTheme.typography.bodyLarge)
+                    AnimatedVisibility(factor != 1.0) {
+                        Text(
+                            stringResource(R.string.scaled_reset, number(factor, 2)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer).clickable { haptic(); factor = 1.0 }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
+                    val shopping: @Composable () -> Unit = {
+                        IngredientsList(ingredients, originals, factor, crossed, title = wide) { haveFor = it }
+                        r.doughFormulaId?.let { LinkedDough(it, factor, navigator) }
+                    }
+                    if (wide) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { shopping() }
+                            Column(Modifier.weight(1.2f)) { StepsList(recipe.steps, title = true) }
+                        }
+                    } else {
+                        TwoWay(stringResource(R.string.ingredients), stringResource(R.string.steps), showSteps) { haptic(); showSteps = it }
+                        AnimatedContent(
+                            showSteps,
+                            transitionSpec = {
+                                val dir = if (targetState) 1 else -1
+                                (slideInHorizontally(tween(240)) { it / 8 * dir } + fadeIn(tween(240))) togetherWith (slideOutHorizontally(tween(180)) { -it / 8 * dir } + fadeOut(tween(120)))
+                            },
+                            label = "part",
+                        ) { steps ->
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) { if (steps) StepsList(recipe.steps, title = false) else shopping() }
+                        }
+                    }
+                    if (r.notes.isNotBlank()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.notes), style = MaterialTheme.typography.titleMedium)
+                            Text(r.notes, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                    if (recipe.tags.isNotEmpty()) Text(recipe.tags.joinToString("  ") { "#$it" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Rating(r.rating) { haptic(); scope.launch { Graph.recipes.setRating(id, it) } }
+                    if (r.sourceUrl.isNotBlank()) {
+                        TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, r.sourceUrl.toUri())) } }, contentPadding = PaddingValues(0.dp)) {
+                            Text(r.sourceName.ifBlank { stringResource(R.string.source) }, maxLines = 1)
+                            Spacer(Modifier.width(6.dp))
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        EnamelPanel {
+            Column(Modifier.fillMaxWidth().then(if (embedded) Modifier else Modifier.navigationBarsPadding()).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
+                if (!embedded) TimerPill { navigator.open(TimersRoute) }
+                val left = LocalAppSettings.current.hand == Hand.Left
+                val actions: @Composable () -> Unit = {
+                    if (!embedded) IconButton(onClick = navigator::back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
                     IconButton(onClick = { haptic(); scope.launch { Graph.recipes.setFavorite(id, !r.favorite) } }) {
                         Icon(if (r.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, stringResource(R.string.favorite), tint = if (r.favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = {
+                        haptic()
                         scope.launch {
                             ShoppingActions.add(ingredients, r.title)
                             snacks.show(addedMsg)
                         }
                     }) { Icon(Icons.Rounded.AddShoppingCart, stringResource(R.string.add_to_shopping)) }
-                    IconButton(onClick = {
-                        val text = shareText(recipe, ingredients, spanish, decimal)
-                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, r.title).putExtra(Intent.EXTRA_TEXT, text), null))
-                    }) { Icon(Icons.Rounded.Share, stringResource(R.string.share)) }
                     IconButton(onClick = { navigator.open(EditRoute(id)) }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit)) }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
                         DropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.mark_cooked)) },
-                                leadingIcon = { Icon(Icons.Rounded.CheckCircle, null) },
-                                onClick = { menu = false; scope.launch { Graph.recipes.markCooked(id); snacks.show(cookedMsg) } },
-                            )
-                            DropdownMenuItem(
                                 text = { Text(stringResource(R.string.delete)) },
                                 leadingIcon = { Icon(Icons.Rounded.Delete, null) },
                                 onClick = { menu = false; confirmDelete = true },
                             )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.scale_by_pan)) },
+                                leadingIcon = { Icon(Icons.Rounded.Straighten, null) },
+                                onClick = { menu = false; scaleSheet = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.share)) },
+                                leadingIcon = { Icon(Icons.Rounded.Share, null) },
+                                onClick = {
+                                    menu = false
+                                    val text = shareText(recipe, ingredients, spanish, decimal)
+                                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, r.title).putExtra(Intent.EXTRA_TEXT, text), null))
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.mark_cooked)) },
+                                leadingIcon = { Icon(Icons.Rounded.CheckCircle, null) },
+                                onClick = { menu = false; scope.launch { Graph.recipes.markCooked(id); snacks.show(cookedMsg) } },
+                            )
                         }
                     }
-                },
-                floatingActionButton = {
-                    ExtendedFloatingActionButton(
-                        onClick = { navigator.open(CookRoute(id, factor)) },
-                        icon = { Icon(Icons.Rounded.PlayArrow, null) },
-                        text = { Text(stringResource(R.string.start_cooking)) },
-                    )
-                },
-            )
-        },
-    ) { padding ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = padding.calculateBottomPadding())) {
-            val wide = maxWidth > 720.dp
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                Header(recipe, navigator)
-                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    MetaRow(recipe)
-                    if (r.description.isNotBlank()) Text(r.description, style = MaterialTheme.typography.bodyLarge)
-                    if (recipe.tags.isNotEmpty()) FlowChips(recipe.tags) { SuggestionChip(onClick = {}, label = { Text("#$it") }) }
-                    ServingsRow(r.servings, r.yieldText, factor, onFactor = { haptic(); factor = it }, onMore = { scaleSheet = true })
-                    if (wide) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                            Column(Modifier.weight(1f)) { IngredientsList(ingredients, recipe.ingredients.map { it.toData() }, factor) { haveFor = it } }
-                            Column(Modifier.weight(1.3f)) { StepsList(recipe.steps) }
-                        }
-                    } else {
-                        IngredientsList(ingredients, recipe.ingredients.map { it.toData() }, factor) { haveFor = it }
-                        r.doughFormulaId?.let { LinkedDough(it, factor, navigator) }
-                        StepsList(recipe.steps)
-                    }
-                    if (r.notes.isNotBlank()) {
-                        Text(stringResource(R.string.notes), style = MaterialTheme.typography.titleLarge)
-                        Text(r.notes, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    if (r.cookCount > 0) {
-                        Text(
-                            pluralStringResource(R.plurals.cooked_times, r.cookCount, r.cookCount),
-                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.height(24.dp))
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val servings: @Composable () -> Unit = { Servings(r.servings, factor) { haptic(); factor = it } }
+                    if (!left) servings()
+                    Button(onClick = { navigator.open(CookRoute(id, factor)) }, modifier = Modifier.weight(1f).height(56.dp), contentPadding = PaddingValues(horizontal = 12.dp)) {
+                        CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.titleMedium) { FitText(stringResource(R.string.start_cooking)) }
+                    }
+                    if (left) servings()
+                    if (embedded) actions()
+                }
+                if (!embedded) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { actions() }
             }
         }
     }
+
+    if (photos) PhotoViewer(recipe.photos.map { it.fileName }) { photos = false }
 
     if (confirmDelete) {
         AlertDialog(
@@ -243,7 +330,7 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator) {
                 TextButton(onClick = {
                     confirmDelete = false
                     val snapshot = recipe
-                    navigator.back()
+                    if (embedded) navigator.selected = null else navigator.back()
                     Graph.scope.launch {
                         Graph.recipes.delete(id)
                         snacks.show(deletedMsg, undo) { Graph.scope.launch { Graph.recipes.restore(snapshot) } }
@@ -266,49 +353,125 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** The plate and the title: stacked, or next to each other when there is room ([side]). */
 @Composable
-private fun Header(recipe: FullRecipe, navigator: Navigator) {
+private fun PlateHeader(photo: String?, drawing: PlateDrawing, title: String, id: Long, side: Boolean, onPhoto: (() -> Unit)? = null, meta: @Composable () -> Unit = {}) {
+    val see = stringResource(R.string.see_photos)
+    val plate: @Composable () -> Unit = {
+        RecipePlate(
+            photo, drawing,
+            Modifier.size(170.dp).travels(id, LocalNavAnimatedContentScope.current)
+                .then(if (onPhoto != null) Modifier.clip(CircleShape).clickable(onClickLabel = see, role = Role.Image, onClick = onPhoto) else Modifier),
+        )
+    }
+    val words: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineLarge)
+            meta()
+        }
+    }
+    val around = Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 16.dp)
+    if (side) {
+        Row(around, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) { plate(); words(Modifier.weight(1f)) }
+    } else {
+        Column(around, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) { plate(); words(Modifier.fillMaxWidth()) }
+    }
+}
+
+/** Time, oven and how many times it was made; the oven in the color of heat. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MetaLine(recipe: FullRecipe) {
     val r = recipe.recipe
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    Box {
-        if (recipe.photos.isNotEmpty()) {
-            val pager = rememberPagerState { recipe.photos.size }
-            HorizontalPager(pager, Modifier.fillMaxWidth().aspectRatio(4f / 3f)) { page ->
-                AsyncImage(Graph.photos.file(recipe.photos[page].fileName), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            }
-            if (recipe.photos.size > 1) {
-                Row(Modifier.align(Alignment.BottomCenter).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    repeat(recipe.photos.size) { i ->
-                        Box(Modifier.size(if (i == pager.currentPage) 10.dp else 7.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = if (i == pager.currentPage) 1f else 0.6f), CircleShape))
-                    }
-                }
-            }
-        } else {
-            Spacer(Modifier.statusBarsPadding().height(56.dp))
+    val oven = remember(recipe.steps) { Oven.find(recipe.steps.map { it.text }) }
+    val style = MaterialTheme.typography.bodyMedium
+    val soft = MaterialTheme.colorScheme.onSurfaceVariant
+    val parts = listOfNotNull(r.prepMinutes?.let { R.string.prep to it }, r.cookMinutes?.let { R.string.cook to it }, r.restMinutes?.let { R.string.rest to it })
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        r.totalMinutes?.let { Text(minutesText(it), style = style, color = soft) }
+        if (oven != null) {
+            val temp = "$oven\u00A0°C"
+            val text = stringResource(R.string.oven_at, temp)
+            val heat = LocalEnamel.current.heat
+            Text(
+                buildAnnotatedString {
+                    append(text)
+                    addStyle(SpanStyle(color = heat, fontWeight = FontWeight.Bold), text.indexOf(temp), text.indexOf(temp) + temp.length)
+                },
+                style = style, color = soft,
+            )
         }
-        FilledTonalIconButton(
-            onClick = navigator::back,
-            modifier = Modifier.statusBarsPadding().padding(8.dp),
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+        if (r.cookCount > 0) Text(pluralStringResource(R.plurals.cooked_times, r.cookCount, r.cookCount), style = style, color = soft)
+        if (r.yieldText.isNotBlank()) Text(r.yieldText, style = style, color = soft)
     }
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(r.title, style = MaterialTheme.typography.headlineMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            (1..5).forEach { star ->
-                Icon(
-                    if (star <= r.rating) Icons.Rounded.Star else Icons.Rounded.StarBorder, null,
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(28.dp).clickable { scope.launch { Graph.recipes.setRating(r.id, if (r.rating == star) 0 else star) } }.padding(2.dp),
-                )
+    if (parts.size > 1) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            parts.forEach { (label, minutes) -> Text("${stringResource(label)} ${minutesText(minutes)}", style = style, color = soft) }
+        }
+    }
+}
+
+/** Two halves of one enamel pill. */
+@Composable
+private fun TwoWay(first: String, second: String, onSecond: Boolean, onChange: (Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clip(CircleShape).background(scheme.surfaceContainer).border(3.dp, LocalEnamel.current.rim, CircleShape).padding(3.dp).selectableGroup()) {
+        listOf(first to false, second to true).forEach { (label, value) ->
+            val on = value == onSecond
+            val fill by animateColorAsState(if (on) scheme.primary else scheme.primary.copy(alpha = 0f), label = "half")
+            Box(
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape).background(fill).selectable(on, role = Role.Tab) { onChange(value) }.padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) { FitTextIn(label, if (on) scheme.onPrimary else scheme.onSurface, on) }
+        }
+    }
+}
+
+@Composable
+private fun FitTextIn(text: String, color: Color, bold: Boolean) {
+    CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodyLarge.copy(color = color, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)) { FitText(text) }
+}
+
+@Composable
+private fun Rating(rating: Int, onRate: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.rating), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        (1..5).forEach { star ->
+            IconButton(onClick = { onRate(if (rating == star) 0 else star) }, modifier = Modifier.size(44.dp)) {
+                Icon(if (star <= rating) Icons.Rounded.Star else Icons.Rounded.StarBorder, stringResource(R.string.stars_of_five, star), tint = MaterialTheme.colorScheme.primary)
             }
-            Spacer(Modifier.weight(1f))
-            if (r.sourceUrl.isNotBlank()) {
-                TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, r.sourceUrl.toUri())) } }) {
-                    Text(r.sourceName.ifBlank { stringResource(R.string.source) }, maxLines = 1)
-                    Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Rounded.OpenInNew, null, Modifier.size(16.dp))
+        }
+    }
+}
+
+/** How many it is for, or how many times the recipe when it does not say. */
+@Composable
+private fun Servings(servings: Double?, factor: Double, onFactor: (Double) -> Unit) {
+    val known = servings != null && servings > 0
+    val step = if (known) 1.0 / servings else 0.5
+    val text = if (known) number(servings * factor) else "×" + number(factor, 2)
+    val label = if (known) pluralStringResource(R.plurals.servings_n, ceil(servings * factor).toInt(), text) else stringResource(R.string.scale_factor, number(factor, 2))
+    Row(Modifier.height(56.dp).border(3.dp, LocalEnamel.current.rim, CircleShape).padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onFactor((factor - step).coerceAtLeast(step)) }) { Icon(Icons.Rounded.Remove, stringResource(R.string.less), tint = MaterialTheme.colorScheme.primary) }
+        Box(Modifier.widthIn(min = 32.dp).clearAndSetSemantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+            AnimatedNumber(text, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR), fontWeight = FontWeight.Bold)
+        }
+        IconButton(onClick = { onFactor(factor + step) }) { Icon(Icons.Rounded.Add, stringResource(R.string.more_amount), tint = MaterialTheme.colorScheme.primary) }
+    }
+}
+
+/** The photos, whole. */
+@Composable
+private fun PhotoViewer(files: List<String>, onClose: () -> Unit) {
+    Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
+        val pager = rememberPagerState { files.size }
+        Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClickLabel = stringResource(R.string.close), onClick = onClose)) {
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                AsyncImage(Graph.photos.file(files[page]), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            }
+            if (files.size > 1) {
+                Row(Modifier.align(Alignment.BottomCenter).padding(32.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(files.size) { i -> Box(Modifier.size(10.dp).background(Color.White.copy(alpha = if (i == pager.currentPage) 1f else 0.45f), CircleShape)) }
                 }
             }
         }
@@ -316,90 +479,31 @@ private fun Header(recipe: FullRecipe, navigator: Navigator) {
 }
 
 @Composable
-private fun MetaRow(recipe: FullRecipe) {
-    val r = recipe.recipe
-    val items = listOfNotNull(
-        r.prepMinutes?.let { R.string.prep to it },
-        r.cookMinutes?.let { R.string.cook to it },
-        r.restMinutes?.let { R.string.rest to it },
-    )
-    if (items.isEmpty()) return
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            items.forEach { (label, minutes) ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(minutesText(minutes), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            if (items.size > 1) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.total), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(minutesText(items.sumOf { it.second }), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ServingsRow(servings: Double?, yieldText: String, factor: Double, onFactor: (Double) -> Unit, onMore: () -> Unit) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Restaurant, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                if (servings != null) {
-                    Text(
-                        pluralStringResource(R.plurals.servings_n, kotlin.math.ceil(servings * factor).toInt(), number(servings * factor)),
-                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                } else {
-                    Text(stringResource(R.string.scale_factor, number(factor, 2)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                }
-                if (yieldText.isNotBlank()) Text(yieldText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                AnimatedVisibility(factor != 1.0) {
-                    Text(
-                        stringResource(R.string.scaled_reset, number(factor, 2)), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onFactor(1.0) },
-                    )
-                }
-            }
-            val step = if (servings != null && servings > 0) 1.0 / servings else 0.5
-            FilledIconButton(onClick = { onFactor((factor - step).coerceAtLeast(step)) }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface)) {
-                Icon(Icons.Rounded.Remove, stringResource(R.string.less))
-            }
-            FilledIconButton(onClick = { onFactor(factor + step) }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface)) {
-                Icon(Icons.Rounded.Add, stringResource(R.string.more_amount))
-            }
-            IconButton(onClick = onMore) { Icon(Icons.Rounded.Straighten, stringResource(R.string.scale_by_pan)) }
-        }
-    }
-}
-
-@Composable
-private fun IngredientsList(items: List<IngredientData>, originals: List<IngredientData>, factor: Double, onHave: (IngredientData) -> Unit) {
+private fun IngredientsList(items: List<IngredientData>, originals: List<IngredientData>, factor: Double, crossed: MutableList<Int>, title: Boolean, onHave: (IngredientData) -> Unit) {
     val settings = LocalAppSettings.current
-    val crossed = remember { mutableStateListOf<Int>() }
+    val haptic = rememberHaptic()
     Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(R.string.ingredients), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.ingredients_hint), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (title) Text(stringResource(R.string.ingredients), style = MaterialTheme.typography.headlineSmall)
         var section = ""
         items.forEachIndexed { i, ing ->
             if (ing.section != section) {
                 section = ing.section
-                if (section.isNotEmpty()) Text(section, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp))
+                if (section.isNotEmpty()) Text(section, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, bottom = 2.dp).semantics { heading() })
             }
             val done = i in crossed
             Row(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).combinedClickable(onClick = { if (done) crossed.remove(i) else crossed.add(i) }, onLongClick = { onHave(originals[i]) }).padding(vertical = 8.dp, horizontal = 4.dp),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).semantics { toggleableState = if (done) ToggleableState.On else ToggleableState.Off }
+                    .combinedClickable(role = Role.Checkbox, onClick = { haptic(); if (done) crossed.remove(i) else crossed.add(i) }, onLongClickLabel = stringResource(R.string.i_have_title, ing.name), onLongClick = { onHave(originals[i]) })
+                    .heightIn(min = 40.dp).padding(vertical = 7.dp),
                 verticalAlignment = Alignment.Top,
             ) {
+                CheckCircle(done)
+                Spacer(Modifier.width(12.dp))
                 Text(
                     amountText(ing.amount, ing.unit, ing.amountMax),
-                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.widthIn(min = 76.dp).padding(end = 12.dp),
-                    color = if (done) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.widthIn(min = 80.dp).padding(end = 12.dp),
+                    color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     textDecoration = if (done) TextDecoration.LineThrough else null,
                 )
                 Column(Modifier.weight(1f)) {
@@ -407,48 +511,45 @@ private fun IngredientsList(items: List<IngredientData>, originals: List<Ingredi
                         ing.name + if (ing.note.isNotBlank()) ", ${ing.note}" else "",
                         style = MaterialTheme.typography.bodyLarge,
                         textDecoration = if (done) TextDecoration.LineThrough else null,
-                        color = if (done) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                        color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     )
                     val hint = if (settings.spoonHints && ing.unit == MetricUnit.ML && (ing.amount ?: 0.0) < 300) ing.amount?.let { spoonHintText(it, settings.cup.system) } else null
                     val orig = if (ing.converted && factor == 1.0 && ing.original.isNotBlank()) stringResource(R.string.original_was, ing.original) else null
                     listOfNotNull(hint, orig).takeIf { it.isNotEmpty() }?.let {
-                        Text(it.joinToString(" · "), style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(it.joinToString("\n"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
+        if (items.isNotEmpty()) Text(stringResource(R.string.ingredients_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
 @Composable
-private fun StepsList(steps: List<StepEntity>) {
+private fun StepsList(steps: List<StepEntity>, title: Boolean) {
     val context = LocalContext.current
-    val snacks = LocalSnacks.current
     val scope = rememberCoroutineScope()
-    val startedMsg = stringResource(R.string.timer_started)
     var pending by remember { mutableStateOf<Pair<String, Long>?>(null) }
     val start = rememberWithNotifications {
-        pending?.let { (label, ms) -> scope.launch { Timers.start(context, label, ms); snacks.show(startedMsg) } }
+        pending?.let { (label, ms) -> scope.launch { Timers.start(context, label, ms) } }
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.steps), style = MaterialTheme.typography.titleLarge)
+        if (title) Text(stringResource(R.string.steps), style = MaterialTheme.typography.headlineSmall)
         var section = ""
         steps.forEachIndexed { i, step ->
             if (step.section != section) {
                 section = step.section
-                if (section.isNotEmpty()) Text(section, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                if (section.isNotEmpty()) Text(section, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             }
             Row {
-                Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-                Spacer(Modifier.width(12.dp))
+                Text("${i + 1}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.widthIn(min = 32.dp))
                 Column(Modifier.weight(1f)) {
                     Text(step.text, style = MaterialTheme.typography.bodyLarge)
                     val durations = remember(step.text) { Durations.find(step.text) }
                     if (durations.isNotEmpty()) {
                         FlowChips(durations) { d ->
                             AssistChip(
+                                colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                                 onClick = { pending = stepLabel(step.text, i) to (d.maxSeconds ?: d.seconds) * 1000; start() },
                                 label = { Text(Durations.format(d.maxSeconds ?: d.seconds)) },
                                 leadingIcon = { Icon(Icons.Rounded.Timer, null, Modifier.size(AssistChipDefaults.IconSize)) },
@@ -473,15 +574,15 @@ private fun LinkedDough(formulaId: Long, factor: Double, navigator: Navigator) {
     val f = formula ?: return
     val params = remember(f.params) { decodeParams(f.params) } ?: return
     val result = remember(params) { DoughCalculator.calculate(params) }
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.LocalPizza, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+            Icon(Icons.Rounded.LocalPizza, null, tint = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(f.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                Text(f.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(
-                    "${styleName(params.style)} · ${dev.martinvergara.recetas.ui.components.grams(result.totalDough * factor)}",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    "${styleName(params.style)}, ${grams(result.totalDough * factor)}",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             FilledTonalButton(onClick = {

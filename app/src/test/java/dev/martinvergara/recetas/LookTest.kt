@@ -10,6 +10,9 @@ import dev.martinvergara.recetas.settings.AppSettings
 import dev.martinvergara.recetas.settings.read
 import dev.martinvergara.recetas.settings.write
 import dev.martinvergara.recetas.ui.theme.enamelLook
+import androidx.datastore.preferences.core.intPreferencesKey
+import dev.martinvergara.recetas.settings.RecipeLayout
+import dev.martinvergara.recetas.ui.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,6 +40,7 @@ class LookTest {
             }
             check("rim on background", e.rim, s.background, 3.0)
             check("rim on tile", e.rim, s.surfaceContainer, 3.0)
+            check("drawing over its fill", e.rim, s.secondaryContainer, 3.0)
             check("button", s.onPrimary, s.primary, 4.5)
             check("chosen", s.onSecondaryContainer, s.secondaryContainer, 4.5)
             check("container", s.onPrimaryContainer, s.primaryContainer, 4.5)
@@ -67,5 +71,16 @@ class LookTest {
         assertEquals(true, p.read().advancedDough)
         p.write(p.read().copy(dynamicColor = false, accent = Accent.Plum))
         assertEquals(Accent.Plum, p.read().accent)
+    }
+
+    @Test fun recipesBecomePlatesOnce() {
+        val layout = stringPreferencesKey("layout")
+        // 0.2 saved the grid along with any other change
+        val p = mutablePreferencesOf(intPreferencesKey("look") to 2, layout to "Grid", accent to "Plum")
+        assertEquals(RecipeLayout.List, p.read().layout)
+        assertEquals(Accent.Plum, p.read().accent)
+        p.write(p.read().copy(layout = RecipeLayout.Grid, startTab = Tab.Dough))
+        assertEquals(RecipeLayout.Grid, p.read().layout)
+        assertEquals(Tab.Dough, p.read().startTab)
     }
 }
