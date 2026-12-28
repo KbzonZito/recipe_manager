@@ -1,11 +1,15 @@
 package dev.martinvergara.recetas.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,36 +20,55 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import dev.martinvergara.recetas.settings.LocalAppSettings
+import dev.martinvergara.recetas.ui.theme.LocalEnamel
 import kotlin.math.roundToInt
 
 /** App-wide snackbars (undo after delete…). */
@@ -110,23 +133,96 @@ fun ValueSlider(
     onChange: (Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptic = rememberHaptic()
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             AnimatedNumber(valueText, style = MaterialTheme.typography.titleMedium)
         }
-        Slider(
-            value = value.toFloat().coerceIn(range.start.toFloat(), range.endInclusive.toFloat()),
-            onValueChange = {
-                val snapped = ((it / step).roundToInt() * step)
-                if (snapped != value) {
-                    haptic()
-                    onChange(snapped)
-                }
-            },
-            valueRange = range.start.toFloat()..range.endInclusive.toFloat(),
-        )
+        EnamelSlider(value, range, step, onChange)
+    }
+}
+
+/** Thin track and a round thumb, like a knob. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EnamelSlider(value: Double, range: ClosedFloatingPointRange<Double>, step: Double, onChange: (Double) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = rememberHaptic()
+    val floats = range.start.toFloat()..range.endInclusive.toFloat()
+    val state = remember(floats) { SliderState(value.toFloat().coerceIn(floats), 0, floats) }
+    state.value = value.toFloat().coerceIn(floats)
+    Slider(
+        state = state,
+        onValueChange = {
+            val snapped = (it / step).roundToInt() * step
+            if (snapped != value) {
+                haptic()
+                onChange(snapped)
+            }
+        },
+        thumb = { Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.primary, CircleShape)) },
+        track = {
+            SliderDefaults.Track(
+                it, Modifier.height(6.dp), thumbTrackGapSize = 0.dp, drawStopIndicator = null,
+                colors = SliderDefaults.colors(inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant),
+            )
+        },
+        modifier = modifier,
+    )
+}
+
+/** One of a few choices, as a pill that fills when chosen. Put them in a Row with selectableGroup(). */
+@Composable
+fun PillChoice(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val haptic = rememberHaptic()
+    val scheme = MaterialTheme.colorScheme
+    val fill by animateColorAsState(if (selected) scheme.primary else scheme.surfaceContainerHighest, label = "pill")
+    val ink by animateColorAsState(if (selected) scheme.onPrimary else scheme.onSurface, label = "pill text")
+    Box(
+        modifier.heightIn(min = 48.dp).clip(CircleShape).background(fill).selectable(selected, role = Role.RadioButton) { haptic(); onClick() }.padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, color = ink, style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
+}
+
+/** One line that shrinks a little instead of being cut when the system text is large. */
+@Composable
+fun FitText(text: String, modifier: Modifier = Modifier) {
+    val size = LocalTextStyle.current.fontSize
+    Text(text, modifier, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = size * 0.6f, maxFontSize = size, stepSize = 0.5.sp))
+}
+
+/** List rows that let the panel or sheet under them show. */
+@Composable
+fun clearRows() = ListItemDefaults.colors(containerColor = Color.Transparent)
+
+/** How far a [EnamelPanel] climbs over the content above it, so its round corners never show a gap. */
+val PanelOverlap = 26.dp
+
+/** The white piece at the bottom, with its rim on the top edge. Holds the controls under the thumb. */
+@Composable
+fun EnamelPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val overlap = PanelOverlap.roundToPx()
+            layout(placeable.width, (placeable.height - overlap).coerceAtLeast(0)) { placeable.place(0, -overlap) }
+        }.enamelTop(),
+        content = content,
+    )
+}
+
+/** Tile background with round top corners and the rim along the top edge. */
+@Composable
+fun Modifier.enamelTop(): Modifier {
+    val rim = LocalEnamel.current.rim
+    val shape = RoundedCornerShape(topStart = PanelOverlap, topEnd = PanelOverlap)
+    return background(MaterialTheme.colorScheme.surfaceContainer, shape).drawBehind {
+        val w = 3.dp.toPx()
+        val r = PanelOverlap.toPx() - w / 2
+        val path = Path().apply {
+            arcTo(Rect(w / 2, w / 2, w / 2 + 2 * r, w / 2 + 2 * r), 195f, 75f, true)
+            arcTo(Rect(size.width - w / 2 - 2 * r, w / 2, size.width - w / 2, w / 2 + 2 * r), 270f, 75f, false)
+        }
+        drawPath(path, rim, style = Stroke(w, cap = StrokeCap.Round))
     }
 }
 

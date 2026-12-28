@@ -8,10 +8,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import com.materialkolor.PaletteStyle
-import com.materialkolor.rememberDynamicColorScheme
 import dev.martinvergara.recetas.settings.AppSettings
 import dev.martinvergara.recetas.settings.ThemeMode
 
@@ -25,17 +26,17 @@ fun AppSettings.isDark(): Boolean = when (themeMode) {
 @Composable
 fun RecetasTheme(settings: AppSettings, content: @Composable () -> Unit) {
     val dark = settings.isDark()
-    val target = if (settings.dynamicColor) {
-        val context = LocalContext.current
-        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        rememberDynamicColorScheme(
-            seedColor = settings.accent.seed,
-            isDark = dark,
-            style = PaletteStyle.TonalSpot,
-        )
+    val context = LocalContext.current
+    val look = remember(settings.dynamicColor, settings.accent, dark, context) {
+        when {
+            settings.dynamicColor -> enamelFrom(if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context), dark)
+            else -> enamelLook(settings.accent, dark)
+        }
     }
-    MaterialTheme(colorScheme = animateColorScheme(target), content = content)
+    val rim by animateColorAsState(look.enamel.rim, tween(450), label = "rim")
+    CompositionLocalProvider(LocalEnamel provides look.enamel.copy(rim = rim)) {
+        MaterialTheme(colorScheme = animateColorScheme(look.scheme), shapes = EnamelShapes, typography = EnamelTypography, content = content)
+    }
 }
 
 /** Fades between color schemes when the theme or accent changes instead of snapping. */

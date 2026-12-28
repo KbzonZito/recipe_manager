@@ -3,6 +3,13 @@
 <resources>
     <string name="about">About</string>
     <string name="about_body">Version %1$s · Free and open source (GPL-3.0). Tap to open the project on GitHub.</string>
+    <string name="accent_basil">Basil</string>
+    <string name="accent_enamel">Enamel blue</string>
+    <string name="accent_ocean">Ocean</string>
+    <string name="accent_olive">Olive</string>
+    <string name="accent_plum">Plum</string>
+    <string name="accent_saffron">Saffron</string>
+    <string name="accent_terracotta">Terracotta</string>
     <string name="add">Add</string>
     <string name="add_flour">Flour</string>
     <string name="add_item_placeholder">Add an item: 500 g flour</string>
@@ -10,6 +17,10 @@
     <string name="add_recipe">Add recipe</string>
     <string name="add_to_shopping">Add to shopping list</string>
     <string name="added_to_shopping">Added to the shopping list</string>
+    <string name="adjust">Adjust</string>
+    <string name="advanced_dough">Advanced dough mode</string>
+    <string name="advanced_dough_body">Flour blends, preferments, sourdough, water temperature and yeast by hours</string>
+    <string name="advanced_dough_needed">This dough uses advanced settings, so it stays here. Pick another type to go back to the simple screen.</string>
     <string name="aisle_bakery">Bakery and baking</string>
     <string name="aisle_dairy">Dairy and eggs</string>
     <string name="aisle_drinks">Drinks</string>
@@ -44,6 +55,7 @@
     <string name="bake_summary">%1$s %% hydration · %2$s h room · %3$s h cold</string>
     <string name="balls">Balls</string>
     <string name="biga">Biga</string>
+    <string name="bread_flour">Bread flour</string>
     <string name="by_hand">By hand</string>
     <string name="cancel">Cancel</string>
     <string name="channel_done">Finished timers</string>
@@ -55,8 +67,10 @@
     <string name="clear_all_title">Clear the whole shopping list?</string>
     <string name="clear_checked">Remove checked</string>
     <string name="close">Close</string>
+    <string name="cold_2_4">In the fridge for 2 to 4 days</string>
     <string name="cold_hours">In the fridge</string>
     <string name="cold_temp">Fridge temperature</string>
+    <string name="cold_water">Cold water</string>
     <string name="converted">Converted to metric</string>
     <string name="cook">Cook</string>
     <string name="cook_min">Cook (min)</string>
@@ -66,6 +80,7 @@
     <string name="cup_note">1 cup = %1$s ml · 1 tbsp = %2$s ml (change in Settings)</string>
     <string name="cup_size">A \"cup\" is</string>
     <string name="cup_us">US 240 ml</string>
+    <string name="days_in_fridge">Days in the fridge</string>
     <string name="delete">Delete</string>
     <string name="delete_recipe_body">\"%1$s\" and its photos will be deleted.</string>
     <string name="delete_recipe_title">Delete recipe?</string>
@@ -81,9 +96,16 @@
     <string name="discs">Discs</string>
     <string name="done">Done</string>
     <string name="doneness_note">Cooking preferences, not safety limits.</string>
+    <string name="dough_past">There is not enough time. The earliest for this dough: %1$s</string>
     <string name="dough_quantity">How much dough</string>
+    <string name="dough_ready">Dough ready</string>
     <string name="dynamic_color">Wallpaper colors</string>
     <string name="dynamic_color_body">Material You: the app takes its colors from your wallpaper</string>
+    <string name="each_ball">each ball</string>
+    <string name="each_disc">each disc</string>
+    <string name="each_loaf">each loaf</string>
+    <string name="each_pan">each pan</string>
+    <string name="each_portion">each portion</string>
     <string name="edit">Edit</string>
     <string name="edit_recipe">Edit recipe</string>
     <string name="egg_ratio">Egg</string>
@@ -123,6 +145,8 @@
     <string name="from_text">Text</string>
     <string name="gas_mark">Gas mark</string>
     <string name="gas_short">gas</string>
+    <string name="gluten_free">Gluten-free</string>
+    <string name="gluten_free_flour">Gluten-free flour</string>
     <string name="hand">Main buttons on the</string>
     <string name="hand_left">Left</string>
     <string name="hand_right">Right</string>
@@ -132,6 +156,12 @@
     <string name="hours_minutes_short">%1$d h %2$d min</string>
     <string name="hours_short">%1$d h</string>
     <string name="hours_value">%1$s h</string>
+    <string name="how_many_balls">How many balls</string>
+    <string name="how_many_discs">How many discs</string>
+    <string name="how_many_loaves">How many loaves</string>
+    <string name="how_many_pans">How many pans</string>
+    <string name="how_many_pizzas">How many pizzas</string>
+    <string name="how_many_portions">How many portions</string>
     <string name="hydration">Hydration</string>
     <string name="i_have_body">The recipe uses %1$s. How much do you have? Everything else will be scaled.</string>
     <string name="i_have_title">I have… %1$s</string>
@@ -149,6 +179,7 @@
     <string name="import_text_explain">Write a title, then \"Ingredients\" and \"Steps\" headings. Without headings, lines starting with an amount are ingredients.</string>
     <string name="import_text_hint">From a message, a note or a book</string>
     <string name="importing">Importing…</string>
+    <string name="in_total">in total</string>
     <string name="inches">Inches</string>
     <string name="ingredient">Ingredient</string>
     <string name="ingredients">Ingredients</string>
@@ -172,9 +203,12 @@
     <string name="loaves">Loaves</string>
     <string name="log_bake">I made it</string>
     <string name="log_bake_body">Save this dough in your log, with notes to tune the next one.</string>
+    <string name="log_bake_short">Add it to your log, with notes</string>
+    <string name="make_dough">Make this dough</string>
     <string name="malt">Diastatic malt</string>
     <string name="mark_cooked">Mark as cooked</string>
     <string name="marked_cooked">Nice! Marked as cooked</string>
+    <string name="measure_by">Measure by</string>
     <string name="minutes_short">%1$d min</string>
     <string name="mixing_method">Mixing</string>
     <string name="mode_balls">Balls</string>
@@ -185,6 +219,7 @@
     <string name="mode_round">Diameter</string>
     <string name="mode_total">Total</string>
     <string name="more">More</string>
+    <string name="more_actions">More options</string>
     <string name="more_amount">More</string>
     <string name="multiply_by">Multiply the recipe by</string>
     <string name="my_formulas">My formulas</string>
@@ -226,10 +261,13 @@
     <string name="prep_min">Prep (min)</string>
     <string name="preview">How it was understood</string>
     <string name="previous">Back</string>
+    <string name="ready_hint">Choose when you will bake and see when to start.</string>
+    <string name="ready_when">Ready by…</string>
     <string name="recipe_deleted">Recipe deleted</string>
     <string name="recipe_text">Recipe text</string>
     <string name="recipe_text_placeholder">Pancakes\n\nIngredients\n1 cup flour\n2 eggs\n\nSteps\nMix everything…</string>
     <string name="recipe_url">Recipe link</string>
+    <string name="regular">Regular</string>
     <string name="reminder">Reminder</string>
     <string name="reminder_now">Dough time</string>
     <string name="reminders_created">%d reminders created</string>
@@ -237,13 +275,19 @@
     <string name="reset_style">Reset style values</string>
     <string name="rest">Rest</string>
     <string name="rest_min">Rest (min)</string>
+    <string name="rest_room">%1$s at room temperature</string>
+    <string name="rest_room_cold">%1$s at room temperature, %2$s in the fridge</string>
+    <string name="restore">Reset</string>
     <string name="room_hours">At room temperature</string>
     <string name="room_temp">Room temperature</string>
     <string name="safe_note">Minimum safe internal temperatures (USDA). Measure in the thickest part.</string>
     <string name="salt">Salt</string>
     <string name="save">Save</string>
     <string name="save_as_new">Save as new</string>
+    <string name="save_as_recipe">Save as a recipe</string>
+    <string name="save_as_recipe_body">Opens the editor with ingredients and steps</string>
     <string name="save_formula">Save</string>
+    <string name="save_formula_body">Keep this dough with a name</string>
     <string name="scale_by_pan">Scale by pan size</string>
     <string name="scale_by_pan_body">Amounts change with the pan\'s area.</string>
     <string name="scale_factor">× %1$s</string>
@@ -261,6 +305,8 @@
     <string name="settings_language">Language</string>
     <string name="share">Share</string>
     <string name="share_import">Import recipe</string>
+    <string name="simple_mode">Use the simple screen</string>
+    <string name="size">Size</string>
     <string name="sort">Sort</string>
     <string name="sort_alpha">A–Z</string>
     <string name="sort_cooked">Most cooked</string>
@@ -282,7 +328,20 @@
     <string name="stand_mixer">Stand mixer</string>
     <string name="start">Start</string>
     <string name="start_cooking">Cook</string>
+    <string name="step_cold">Put it in the fridge, covered, for %1$s.</string>
+    <string name="step_cold_note">From 2 to 4 days works; 3 is best.</string>
+    <string name="step_dissolve">Stir %1$s together until dissolved.</string>
+    <string name="step_divide">Divide it into %1$d pieces of %2$s and shape them.</string>
+    <string name="step_final_rest">Cover it and let it rise for %1$s more.</string>
+    <string name="step_knead">Knead for 10 min, until smooth.</string>
+    <string name="step_knead_with">Add %1$s and knead for 10 min, until smooth.</string>
+    <string name="step_mix">Add %1$s and mix for 2 min, until there is no dry flour left.</string>
+    <string name="step_mix_all">Mix %1$s until it comes together.</string>
     <string name="step_of">Step %1$d of %2$d</string>
+    <string name="step_preferment">Make the preferment (%1$s): mix %2$s. Cover it and leave it for %3$s.</string>
+    <string name="step_rest">Cover the dough and let it rest for %1$s at room temperature.</string>
+    <string name="step_shape">Shape the dough.</string>
+    <string name="step_temper">Take it out of the fridge %1$s before baking.</string>
     <string name="steps">Steps</string>
     <string name="steps_help">One step per line. Times like \"10 min\" become timers.</string>
     <string name="steps_placeholder">Mix the flour and water.\nRest 20 min.</string>
@@ -294,6 +353,7 @@
     <string name="style_new_york">New York</string>
     <string name="style_pan">Pan pizza</string>
     <string name="style_pasta">Fresh pasta</string>
+    <string name="style_pizza">Pizza</string>
     <string name="style_sourdough">Sourdough bread</string>
     <string name="style_teglia">Roman teglia</string>
     <string name="sugar">Sugar</string>
@@ -313,8 +373,10 @@
     <string name="temperature">Temperature</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
+    <string name="thick">Thick</string>
     <string name="thickness">Thickness</string>
     <string name="thickness_hint">%1$s per piece. Higher means thicker.</string>
+    <string name="thin">Thin</string>
     <string name="timer">Timer</string>
     <string name="timer_done">Time\'s up!</string>
     <string name="timer_label">Name (optional)</string>
@@ -363,6 +425,7 @@
     <string name="what_to_cook">What can I cook?</string>
     <string name="what_to_cook_body">Tell what you have; recipes are sorted by how little is missing. Salt, oil and water don\'t count.</string>
     <string name="what_to_cook_placeholder">chicken, rice, onion…</string>
+    <string name="which_dough">Which dough?</string>
     <string name="width_cm">Width</string>
     <string name="with_n_ingredients">With %1$d ingredients</string>
     <string name="yeast_active_dry">Active dry yeast</string>
@@ -392,6 +455,10 @@
     <plurals name="cups">
         <item quantity="one">cup</item>
         <item quantity="other">cups</item>
+    </plurals>
+    <plurals name="days_n">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
     </plurals>
     <plurals name="missing_n">
         <item quantity="one">Missing %1$d: %2$s</item>

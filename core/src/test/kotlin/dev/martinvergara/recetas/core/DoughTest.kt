@@ -2,6 +2,9 @@ package dev.martinvergara.recetas.core
 
 import dev.martinvergara.recetas.core.dough.DoughCalculator
 import dev.martinvergara.recetas.core.dough.DoughParams
+import dev.martinvergara.recetas.core.dough.DoughSpoons
+import dev.martinvergara.recetas.core.dough.DoughStepKind
+import dev.martinvergara.recetas.core.dough.DoughSteps
 import dev.martinvergara.recetas.core.dough.DoughStyle
 import dev.martinvergara.recetas.core.dough.FlourPart
 import dev.martinvergara.recetas.core.dough.LineKind
@@ -10,6 +13,12 @@ import dev.martinvergara.recetas.core.dough.Schedule
 import dev.martinvergara.recetas.core.dough.SizeMode
 import dev.martinvergara.recetas.core.dough.StageKind
 import dev.martinvergara.recetas.core.dough.YeastType
+import dev.martinvergara.recetas.core.dough.backToBase
+import dev.martinvergara.recetas.core.dough.needsAdvanced
+import dev.martinvergara.recetas.core.dough.withGlutenFree
+import dev.martinvergara.recetas.core.dough.withYeast
+import dev.martinvergara.recetas.core.units.SourceUnit
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -111,6 +120,107 @@ class DoughTest {
             val r = DoughCalculator.calculate(style.defaults())
             assertTrue("$style", r.totalDough > 0 && r.flour > 0)
             assertEquals("$style", r.totalDough, r.totals.sumOf { it.grams }, 0.01)
+        }
+    }
+
+    // --- Simple pizza dough: the table in PLAN.md ---
+
+    private val pizza = DoughStyle.PIZZA.defaults()
+    private fun grams(p: DoughParams, kind: LineKind) = DoughCalculator.calculate(p).totals.first { it.kind == kind }.grams
+
+    @Test fun pizzaTable() {
+        assertEquals(262.0, DoughCalculator.pieceWeight(pizza), 0.5)
+        assertEquals(615.0, grams(pizza, LineKind.FLOUR), 0.5)
+        assertEquals(381.0, grams(pizza, LineKind.LIQUID), 0.5)
+        assertEquals(20.0, grams(pizza, LineKind.FAT), 0.5)
+        assertEquals(15.0, grams(pizza, LineKind.SALT), 0.5)
+        assertEquals(12.0, grams(pizza, LineKind.SUGAR), 0.5)
+        assertEquals(2.5, grams(pizza, LineKind.YEAST), 0.05)
+    }
+
+    @Test fun pizzaBallWeights() {
+        val table = mapOf(0 to listOf(155, 223, 303, 396), 1 to listOf(182, 262, 356, 465), 2 to listOf(237, 341, 464, 606))
+        table.forEach { (level, weights) ->
+            listOf(25.0, 30.0, 35.0, 40.0).forEachIndexed { i, cm ->
+                val p = pizza.copy(diameterCm = cm, thickness = DoughStyle.PIZZA.thicknesses!![level])
+                assertEquals("$cm cm, $level", weights[i].toDouble(), DoughCalculator.pieceWeight(p), 0.5)
+            }
+        }
+    }
+
+    @Test fun glutenFree() {
+        val gf = pizza.withGlutenFree(true)
+        assertEquals(80.0, gf.hydration, 0.0)
+        assertEquals(1.17, DoughCalculator.pieceWeight(gf) / DoughCalculator.pieceWeight(pizza), 0.0001)
+        val r = DoughCalculator.calculate(gf)
+        assertEquals(r.totalDough, r.totals.sumOf { it.grams }, 0.01)
+        assertEquals(pizza, gf.withGlutenFree(false))
+    }
+
+    @Test fun yeastKeepsItsStrength() {
+        assertEquals(1.0, pizza.withYeast(YeastType.FRESH).yeastPercent, 0.0001)
+        assertEquals(0.3333, pizza.withYeast(YeastType.INSTANT).yeastPercent, 0.001)
+        assertEquals(0.4, pizza.withYeast(YeastType.FRESH).withYeast(YeastType.INSTANT).withYeast(YeastType.ACTIVE_DRY).yeastPercent, 0.0001)
+    }
+
+    @Test fun baseKeepsSizeAndCount() {
+        val changed = pizza.copy(diameterCm = 40.0, count = 7, thickness = 0.482, hydration = 70.0, fat = 0.0, coldHours = 48.0)
+        val base = changed.backToBase()
+        assertEquals(pizza.copy(diameterCm = 40.0, count = 7, thickness = 0.482, coldHours = 48.0), base)
+    }
+
+    @Test fun removedIngredientsLeaveTheList() {
+        val r = DoughCalculator.calculate(pizza.copy(fat = 0.0, sugar = 0.0))
+        assertTrue(r.totals.none { it.kind == LineKind.FAT || it.kind == LineKind.SUGAR })
+        assertEquals(r.totalDough, r.totals.sumOf { it.grams }, 0.01)
+    }
+
+    @Test fun spoons() {
+        fun hint(kind: LineKind, p: DoughParams = pizza) = DoughSpoons.hint(DoughCalculator.calculate(p).totals.first { it.kind == kind }, p)
+        assertEquals(1.5, hint(LineKind.FAT)!!.count, 0.0)
+        assertEquals(SourceUnit.TABLESPOON, hint(LineKind.FAT)!!.unit)
+        assertEquals(0.75, hint(LineKind.YEAST)!!.count, 0.0)
+        assertEquals(SourceUnit.TEASPOON, hint(LineKind.YEAST)!!.unit)
+        assertNull(hint(LineKind.FLOUR))
+        assertNull(hint(LineKind.YEAST, pizza.withYeast(YeastType.FRESH)))
+        // A pinch is not "¼ tsp"
+        assertNull(hint(LineKind.YEAST, pizza.copy(count = 1, diameterCm = 20.0)))
+    }
+
+    @Test fun pizzaSteps() {
+        val steps = DoughSteps.of(pizza, DoughCalculator.calculate(pizza))
+        assertEquals(
+            listOf(DoughStepKind.DISSOLVE, DoughStepKind.MIX, DoughStepKind.KNEAD, DoughStepKind.REST, DoughStepKind.DIVIDE, DoughStepKind.COLD, DoughStepKind.TEMPER),
+            steps.map { it.kind },
+        )
+    }
+
+    /** Whatever the dough, the steps use every gram once and take as long as the schedule says. */
+    @Test fun stepsMatchFormulaAndSchedule() {
+        DoughStyle.entries.map { it.defaults() }.plus(DoughStyle.NEAPOLITAN.defaults().copy(preferment = PrefermentType.POOLISH)).forEach { p ->
+            val r = DoughCalculator.calculate(p)
+            val steps = DoughSteps.of(p, r)
+            val used = steps.filter { it.kind != DoughStepKind.PREFERMENT }.flatMap { it.lines }.sumOf { it.grams }
+            assertEquals("${p.style}", r.finalMix.sumOf { it.grams }, used, 0.001)
+            assertEquals("${p.style}", p.roomHours + p.coldHours, steps.filter { it.kind != DoughStepKind.PREFERMENT }.sumOf { it.hours }, 0.001)
+        }
+    }
+
+    @Test fun advancedDoughsAreRecognized() {
+        assertTrue(DoughStyle.entries.filter { !it.advancedOnly }.none { it.defaults().needsAdvanced })
+        assertTrue(DoughStyle.NEAPOLITAN.defaults().copy(preferment = PrefermentType.POOLISH).needsAdvanced)
+        assertTrue(pizza.copy(wastePercent = 2.0).needsAdvanced)
+        assertTrue(DoughStyle.SOURDOUGH_BREAD.defaults().needsAdvanced)
+    }
+
+    /** Formulas saved by 0.1 (written and calculated with its code) must still give the same grams. */
+    @Test fun formulasSavedBy01() {
+        val rows = javaClass.getResource("/dough-v0.1.tsv")!!.readText().trim().lines()
+        assertEquals(12, rows.size)
+        rows.forEach { row ->
+            val (json, expected) = row.split('\t')
+            val r = DoughCalculator.calculate(Json { ignoreUnknownKeys = true }.decodeFromString<DoughParams>(json))
+            assertEquals(json, expected, (r.totals + r.finalMix).joinToString(";") { "%.4f".format(java.util.Locale.ROOT, it.grams) })
         }
     }
 }

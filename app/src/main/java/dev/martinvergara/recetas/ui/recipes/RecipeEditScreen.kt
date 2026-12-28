@@ -88,11 +88,13 @@ import dev.martinvergara.recetas.ui.Drafts
 import dev.martinvergara.recetas.ui.ImportInfo
 import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.RecipeRoute
+import dev.martinvergara.recetas.ui.components.EnamelPanel
+import dev.martinvergara.recetas.ui.components.PanelOverlap
 import dev.martinvergara.recetas.ui.components.amountText
 import dev.martinvergara.recetas.ui.components.decimalSeparator
 import dev.martinvergara.recetas.ui.components.isSpanish
-import kotlinx.coroutines.launch
 import java.io.File
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -200,10 +202,10 @@ fun RecipeEditScreen(id: Long, draftKey: String?, navigator: Navigator) {
                 OutlinedTextField(d.sourceName, { draft = d.copy(sourceName = it) }, label = { Text(stringResource(R.string.source_name)) }, singleLine = true, modifier = Modifier.weight(1f))
                 OutlinedTextField(d.sourceUrl, { draft = d.copy(sourceUrl = it) }, label = { Text(stringResource(R.string.source_url)) }, singleLine = true, modifier = Modifier.weight(1.4f), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
             }
-            Spacer(Modifier.size(16.dp))
+            Spacer(Modifier.size(16.dp + PanelOverlap))
         }
         // Save at the bottom, under the thumb
-        Surface(tonalElevation = 3.dp) {
+        EnamelPanel {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { if (dirty) confirmExit = true else navigator.back() }) { Text(stringResource(R.string.cancel)) }
                 Spacer(Modifier.weight(1f))

@@ -61,6 +61,8 @@ import dev.martinvergara.recetas.ui.Drafts
 import dev.martinvergara.recetas.ui.EditRoute
 import dev.martinvergara.recetas.ui.ImportInfo
 import dev.martinvergara.recetas.ui.Navigator
+import dev.martinvergara.recetas.ui.components.EnamelPanel
+import dev.martinvergara.recetas.ui.components.PanelOverlap
 import dev.martinvergara.recetas.ui.components.decimalSeparator
 import dev.martinvergara.recetas.ui.components.isSpanish
 import kotlinx.coroutines.Dispatchers
@@ -133,7 +135,7 @@ fun ImportScreen(initial: String, pasteMode: Boolean, navigator: Navigator) {
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).statusBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = PanelOverlap + 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,7 +184,7 @@ fun ImportScreen(initial: String, pasteMode: Boolean, navigator: Navigator) {
                 }
             }
         }
-        Surface(tonalElevation = 3.dp) {
+        EnamelPanel {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (loading) {
                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)

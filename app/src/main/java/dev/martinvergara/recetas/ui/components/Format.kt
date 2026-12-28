@@ -97,6 +97,7 @@ fun aisleName(aisle: Aisle): String = stringResource(
 @Composable
 fun styleName(style: DoughStyle): String = stringResource(
     when (style) {
+        DoughStyle.PIZZA -> R.string.style_pizza
         DoughStyle.NEAPOLITAN -> R.string.style_neapolitan
         DoughStyle.NEW_YORK -> R.string.style_new_york
         DoughStyle.ROMAN_TEGLIA -> R.string.style_teglia

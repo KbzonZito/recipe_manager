@@ -102,6 +102,7 @@ import dev.martinvergara.recetas.ui.ImportRoute
 import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.RecipeRoute
 import dev.martinvergara.recetas.ui.components.EmptyState
+import dev.martinvergara.recetas.ui.components.clearRows
 import dev.martinvergara.recetas.ui.components.minutesText
 import dev.martinvergara.recetas.ui.components.rememberHaptic
 
@@ -275,18 +276,21 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
         ModalBottomSheet(onDismissRequest = { showAdd = false }) {
             Column(Modifier.padding(bottom = 24.dp)) {
                 ListItem(
+                    colors = clearRows(),
                     headlineContent = { Text(stringResource(R.string.new_recipe)) },
                     supportingContent = { Text(stringResource(R.string.new_recipe_hint)) },
                     leadingContent = { Icon(Icons.Rounded.Edit, null) },
                     modifier = Modifier.clickable { showAdd = false; navigator.open(EditRoute()) },
                 )
                 ListItem(
+                    colors = clearRows(),
                     headlineContent = { Text(stringResource(R.string.import_link)) },
                     supportingContent = { Text(stringResource(R.string.import_link_hint)) },
                     leadingContent = { Icon(Icons.Rounded.Link, null) },
                     modifier = Modifier.clickable { showAdd = false; navigator.open(ImportRoute()) },
                 )
                 ListItem(
+                    colors = clearRows(),
                     headlineContent = { Text(stringResource(R.string.import_text)) },
                     supportingContent = { Text(stringResource(R.string.import_text_hint)) },
                     leadingContent = { Icon(Icons.Rounded.ContentPaste, null) },

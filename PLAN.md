@@ -1,6 +1,8 @@
 # Recetario: hoja de ruta
 
-> Estado: **fases 0–14 implementadas en una primera versión (0.1.0)** · Creado: 2026-12-20 · Actualizado: 2026-12-20
+> Estado: **0.1.0 publicada (fases 0–14); 0.2.0 publicada (fases 15–18)** · Creado: 2026-12-20 · Actualizado: 2026-12-28
+>
+> **Lo que sigue** (planeado, sin empezar): recetas con el estilo nuevo, más formas de agregar recetas y Haiku opcional. Ver "Después de la 0.1".
 >
 > Probado en el emulador (teléfono, claro/oscuro, EN/ES): calculadora, cronograma, importación por texto con conversión a métrico y °F → °C, escalado, lista de compras, temporizadores con alarma, conversor y tablas. 43 tests de `core`.
 >
@@ -26,7 +28,7 @@ Niveles de pensamiento (esfuerzo sugerido para Claude):
 | Firma | La misma clave de Bookloft: `~/.config/biblioteca/release.p12`, alias `biblioteca`. Se copia `scripts/setup-signing.sh` de Doable y se corre con este repo como argumento. |
 | appId | `dev.martinvergara.recetas`, fijo aunque cambie el nombre. La versión de desarrollo es `….recetas.debug` y convive con la instalada. |
 | Repo | `KbzonZito/recipe_manager`, **público con GPL-3.0** (decidido el 2026-12-20), APK firmado en GitHub Releases por tags, como tus otras apps. |
-| Nombre | ⏳ Pendiente. Propuestas: **Mise** (de *mise en place*), **Hornada**, **Recetario**. "Recetario" es el nombre de trabajo. |
+| Nombre | **Recetario** (decidido el 2026-12-20). |
 | Pruebas | Emuladores del Mac ("Telefono" y "Tablet") y luego APK en tus equipos. Commits locales → tú confirmas → push/release. |
 
 ## Módulos de la app
@@ -57,6 +59,8 @@ Niveles de pensamiento (esfuerzo sugerido para Claude):
 - Algunos sitios bloquean descargas automáticas: ahí se cae al modo "pegar texto", sin trucos para saltarse el bloqueo.
 
 ### 4. Calculadora de masas (el corazón de la app)
+
+> Así quedó en la 0.1. Se simplifica en la 0.2: ver "Masas simples".
 
 Todo en **porcentajes de panadero** (la harina total = 100 %).
 
@@ -167,6 +171,232 @@ app/
 
 Las fases 1, 3 y 5–6 son Kotlin puro y se pueden avanzar en paralelo a la UI.
 
+## Después de la 0.1: masas simples, estilo propio y más formas de agregar (Fases 15–25)
+
+> Planeado el 2026-12-28. **Dirección visual elegida el mismo día: Loza enlozada**, después de comparar maquetas con Azulejo.
+
+Qué cambia, en orden de importancia:
+
+1. **Masas** pasa de una pantalla larga con 7 tarjetas a tres controles y el resultado a la vista.
+2. La app deja el Material de fábrica y toma un **estilo propio: Loza enlozada**.
+3. Se puede agregar una receta desde **una foto, un PDF, una captura, la voz o varios links**, no solo desde un link o texto.
+4. **Haiku, opcional y con tu propia API key**, para leer lo que las reglas de la app no entienden.
+
+### Masas simples
+
+Referencia: la [calculadora de Dough Guy](https://doughguy.co/pages/dough). Se toman sus proporciones y su simpleza, no su marca ni su aspecto.
+
+#### Las proporciones
+
+Medidas en su página el 2026-12-28, cambiando tamaño, cantidad y grosor. Son **siempre las mismas**; el grosor solo cambia el peso del bollo.
+
+| Ingrediente | % sobre la harina | 4 pizzas de 30 cm, normal |
+| --- | --- | --- |
+| Harina de fuerza (12–14 % de proteína) | 100 % | 615 g |
+| Agua fría (bajo 15 °C) | 62 % | 381 g |
+| Aceite de oliva | 3,3 % | 20 g |
+| Sal | 2,5 % | 15 g |
+| Azúcar | 2 % | 12 g |
+| Levadura seca activa | 0,4 % | 2,5 g |
+
+Sin gluten: harina sin gluten, agua 80 % y bollo ~17 % más pesado. El resto no cambia.
+
+Peso del bollo, pasado de pulgadas a centímetros:
+
+| Grosor | g/cm² | 25 cm | 30 cm | 35 cm | 40 cm |
+| --- | --- | --- | --- | --- | --- |
+| Fina | 0,315 | 155 g | 223 g | 303 g | 396 g |
+| Normal | 0,370 | 182 g | 262 g | 356 g | 465 g |
+| Gruesa | 0,482 | 237 g | 341 g | 464 g | 606 g |
+
+**Dos diferencias a propósito:**
+
+- **Nuestras sumas cierran.** En su tabla los ingredientes suman más que los bollos que anuncia: 0,8 % más en la masa normal y 11,5 % más en la sin gluten. Aquí los porcentajes son idénticos, pero la harina se calcula para que el total dé justo el peso indicado (6 pizzas de 16": 1692 g de harina en vez de 1705 g).
+- **La levadura de la 0.1 se corrige.** Para 2–4 días de frío, el modelo actual da cerca de 0,1 % de levadura seca; la referencia usa 0,4 %, unas cuatro veces más. En el modo simple manda la referencia y el modelo por horas y temperatura queda solo en Avanzado.
+
+#### La pantalla
+
+```
+┌──────────────────────────────┐
+│  Pizza ▾                     │  tipo de masa
+│         ◯  262 g             │  disco que crece con el tamaño y el grosor
+│  Harina de fuerza     615 g  │
+│  Agua fría            381 g  │
+│  Aceite de oliva       20 g  │  ≈ 1½ cda
+│  Sal                   15 g  │
+│  Azúcar                12 g  │
+│  Levadura seca        2,5 g  │  ≈ ¾ cdta
+│  En frío 2–4 días            │
+├──────────────────────────────┤
+│  Tamaño   25 ──●────── 50 cm │  zona del pulgar
+│  Pizzas    −   4   +         │
+│  Fina  [Normal]  Gruesa      │
+│  Ajustar     Hacer esta masa │
+└──────────────────────────────┘
+```
+
+- Todo cabe sin desplazar en el teléfono. **Resultado arriba, controles abajo**, al revés que hoy.
+- La ayuda en cucharadas aparece solo en lo que cuesta pesar (levadura, sal, azúcar, aceite). Los gramos mandan.
+- **Ajustar** es una hoja con pocas cosas: agua, aceite de oliva, sal, azúcar, tipo de levadura (seca activa, instantánea, fresca), sin gluten y **Volver a la receta base**. Aceite y azúcar se pueden dejar en 0 y desaparecen de la lista.
+- **¿Para cuándo?** reemplaza al cronograma: eliges "viernes 20:00" y dice cuándo amasar y cuándo sacarla del frío, con recordatorio.
+- **Hacer esta masa** abre el modo cocina con los pasos y temporizadores: agua fría y levadura; harina y aceite, 2 min; azúcar y sal; amasar 10 min; reposo tapada de 1–3 h; bollos; frío 2–4 días (3 es lo ideal); temperar antes de usar.
+- **Guardar** la deja como fórmula o como receta nueva.
+
+| Masa | Controles | Proporciones |
+| --- | --- | --- |
+| **Pizza** (de fábrica) | Tamaño, cantidad, grosor | Las de arriba |
+| **Al molde** | Largo × ancho o redondo, cantidad, grosor | Las de arriba, con más masa por cm² 🔬 |
+| **Napolitana, focaccia, pan, pasta, empanadas** | Tamaño o peso y cantidad | Las de la 0.1, ya cargadas |
+
+#### Lo avanzado no se borra
+
+Mezcla de harinas, poolish, biga, masa madre, merma, temperatura del agua y levadura por horas pasan a **Modo avanzado**, apagado de fábrica en Ajustes. Las fórmulas y horneadas guardadas en la 0.1 se abren igual y dan los mismos gramos. Pan de masa madre vive ahí.
+
+### Estilo propio: Loza enlozada
+
+Hoy la app usa los colores del fondo de pantalla y las tarjetas de fábrica: podría ser cualquier app.
+
+**La idea**: los platos, jarros y fuentes de fierro enlozado de las cocinas de campo, **blancos con el borde azul**. Cada receta es un plato; lo que se toca y lo que importa lleva borde.
+
+**Por qué esta y no Azulejo**: es más callada, los nombres se leen grandes y la lista se recorre rápido. Lo que Azulejo resolvía mejor, las recetas sin foto, queda como tarea de la fase 19.
+
+#### Reglas
+
+- **Azul para todo, rojo solo para el calor**: horno, temporizadores corriendo y temperaturas. Si algo está en rojo, algo se está cocinando. Los errores usan otro color.
+- **Un solo adorno: el borde.** Nada de saltaduras, brillos ni sombras de loza. Ingredientes y pasos van sobre fondo liso.
+- El borde va en pocas piezas por pantalla (el plato, la tabla del resultado, el panel de abajo). Si todo tiene borde, nada resalta.
+- No se pierde ninguna función de la 0.1. Material 3 sigue debajo (diálogos, campos, accesibilidad).
+- Inglés y español; claro, oscuro y sistema; colores del fondo de pantalla como opción; una mano.
+
+#### Sistema visual
+
+| Pieza | Día | Noche |
+| --- | --- | --- |
+| Fondo | `#C9D7DC` | `#0F161C` |
+| Loza (superficie) | `#FDFEFE` | `#1C2831` |
+| Texto | `#16222E` | `#E9F0F4` |
+| Texto secundario | `#465866` | `#A9B9C4` |
+| Azul (botones, marca) | `#1B3F7A` | `#A5C3F0` |
+| Borde | `#1B3F7A` | `#86A9DD` |
+| Calor (horno, temporizadores) | `#B0361A` | `#FF9E7D` |
+
+- **Contraste**: un test exige 4,5:1 en textos y 3:1 en bordes, en todas las paletas, de día y de noche.
+- **Letra**: Alegreya Sans (OFL) en toda la app, un poco más grande que la de fábrica porque sus minúsculas son chicas. Cifras alineadas en las tablas.
+- **Forma**: círculos y píldoras para lo que se toca; esquinas de 22–26 dp en paneles y hojas; borde de 3 dp.
+
+#### Los momentos
+
+| Momento | Cómo se ve |
+| --- | --- |
+| Abrir una receta | El plato crece hasta ser el encabezado; al volver, encaja en su lugar |
+| Guardar una receta nueva | El plato se posa en la lista, con una vibración corta |
+| Masas | El disco crece con el tamaño y engorda con el grosor |
+| Temporizador corriendo | Aparece una píldora del color del calor con lo que falta |
+
+Con las animaciones del sistema apagadas, todo cambia sin movimiento.
+
+#### Personalización
+
+Color del borde (azul de fábrica, otros esmaltes o el del fondo de pantalla), lista o cuadrícula, densidad, mano dominante y pestaña de inicio.
+
+### Más formas de agregar recetas
+
+El **+** abre una hoja con todas. Las que ya existen se mantienen: escribirla, pegar texto y un link.
+
+| Forma | Cómo funciona | Sin IA | Con Haiku | Nivel |
+| --- | --- | --- | --- | --- |
+| **Foto** de un libro, cuaderno o envase | Una o varias páginas, con cámara o galería | Lee letra impresa en el teléfono y la pasa por el lector de texto actual | También letra manuscrita, columnas y páginas desordenadas | 🟠 |
+| **Compartir una captura o imagen** | "Compartir → Recetario" desde cualquier app | Igual que la foto | Igual que la foto | 🟢 |
+| **PDF** | Compartir o elegir el archivo, y marcar las páginas | Igual que la foto | Igual que la foto | 🟡 |
+| **Redes sociales** | Compartir el link o pegar la descripción | Usa el texto si viene; si la red pide sesión, sugiere una captura | Separa la receta del resto del texto | 🟡 |
+| **Dictar** | Hablas y queda escrito | Ingredientes uno por uno | La cuentas de corrido y la ordena | 🟡 |
+| **Varios links** | Pegas una lista y se importan en fila | ✅ | Rescata las páginas sin datos de receta | 🟢 |
+| **Por revisar** | Al compartir se guarda al tiro y la revisas después | ✅ | ✅ | 🟢 |
+| **Archivo** | Markdown (Obsidian), Paprika, Mealie y Cooklang 🔬 | ✅ | — | 🟠 |
+| **De una persona a otra** | Archivo `.receta` con foto, que abre directo en la app | ✅ | — | 🟡 |
+| **Hacer una versión** | Copia vinculada a la original ("con menos azúcar") | ✅ | — | 🟢 |
+
+Todas terminan en la **pantalla de revisión** que ya existe, con la foto o el texto original al lado y lo dudoso marcado.
+
+### Funciones nuevas
+
+| Función | Qué hace | Versión | Nivel |
+| --- | --- | --- | --- |
+| **¿Qué cocino hoy?** | Tres propuestas según lo que tienes, el tiempo y lo que hace rato no haces | 0.4 | 🟢 |
+| **Diario** | Cada vez que cocinas: foto, nota y puntaje. El historial de masas entra aquí | 0.4 | 🟡 |
+| **Leer en voz alta** | El modo cocina lee el paso, para manos con harina | 0.4 | 🟢 |
+| **Colecciones** | "Asados", "Cumpleaños": una receta puede estar en varias | 0.6 | 🟡 |
+| **Semana** | Recetas por día, y de ahí a la lista de compras | 0.6 | 🟠 |
+| **Todo listo a las 20:30** | Junta varias recetas y ordena sus pasos hacia atrás desde la hora de comer | 0.6 | 🔴 |
+| **Despensa** | Lo que siempre tienes, para compras y "¿qué cocino?" | 0.6 | 🟢 |
+| **Widget y mosaico** | Temporizadores y receta del día | 0.6 | 🟡 |
+| **Exportar a Obsidian** | Cada receta como `.md` en una carpeta | 0.6 | 🟢 |
+
+### Haiku opcional
+
+Con **tu propia API key**, como en Bookloft. La key **nunca va en el APK ni en el repo**, que es público: cualquiera podría sacarla y gastarla. Quien instale la app pone la suya o no usa la IA, y todo lo demás sigue funcionando.
+
+**La regla: Haiku transcribe, la app calcula.** Devuelve cantidades y unidades tal como están escritas; la conversión a métrico la hace el código ya probado. Lo que no se lee queda marcado, no inventado.
+
+| Función | Qué se manda | Nivel |
+| --- | --- | --- |
+| **Leer** foto, PDF, captura, dictado o página sin datos de receta | La imagen o el texto | 🟠 |
+| **Traducir** una receta, guardando la original | Texto | 🟢 |
+| **Ordenar** una receta mal escrita: secciones, tiempos, etiquetas | Texto | 🟢 |
+| **Sustituir**: "no tengo buttermilk" o "sin lactosa", dentro de esa receta | Texto de la receta | 🟡 |
+| **Crear con lo que tengo**, marcada como "sin probar" | Tus ingredientes | 🟡 |
+| **¿Qué le pasó a mi masa?**: pegajosa, no subió, se rompe | La fórmula y tu nota | 🟡 |
+
+**Costo estimado** con Haiku 5.5 (`claude-haiku-5-5`): US$ 0,10 por millón de tokens de entrada y US$ 0,50 de salida, con menos de 100 000 tokens por pedido. Precios revisados el 2026-12-28; los tokens son supuestos que hay que medir con recetas reales.
+
+| Uso | Entrada / salida supuesta | Costo |
+| --- | --- | --- |
+| Una foto (1568 × 1176 px, ~2350 tokens) | 3500 / 1500 | ~US$ 0,0011 |
+| Una página web sin datos de receta | 6000 / 1500 | ~US$ 0,0014 |
+| Una consulta sobre una receta o masa | 2000 / 800 | ~US$ 0,0006 |
+| **100 recetas desde foto** | | **~US$ 0,11** |
+
+**Seguridad y privacidad**
+
+- Apagado hasta que pones la key. La pegas tú en Ajustes, con un botón **Probar**, y queda cifrada con el Keystore, fuera de los respaldos.
+- Nada se manda solo: cada envío parte de un toque tuyo y se ve qué sale.
+- Tope mensual elegido por ti y gasto a la vista. Conviene una key aparte de la de Bookloft, con su propio límite en la consola.
+- Lo que trae una página o una foto es un dato, no una orden: Haiku solo devuelve campos con formato fijo, y nada se guarda sin tu revisión.
+- Sin señal, sin saldo o con una respuesta rechazada o cortada, queda el camino sin IA.
+
+🔬 **Por verificar primero**: el SDK oficial de Java (3.27.0) pide Java 8+, pero su documentación no menciona Android. Hay que probarlo con R8 y medir cuánto suma al APK, que hoy pesa 5,3 MB. Si no conviene, se llama a la API directamente con lo que la app ya tiene.
+
+### Fases
+
+| # | Fase | Nivel | Contenido |
+| --- | --- | --- | --- |
+| 15 | Maquetas | 🟠 | ✅ Recetas, detalle, Masas y hoja del **+**, de día y de noche, en Azulejo y Loza enlozada. Elegida: Loza. |
+| 16 | Motor de masas | 🟠 | ✅ Proporciones y grosores nuevos, sin gluten, levadura fija para 2–4 días, ayuda en cucharadas. Tests contra la tabla de arriba y contra fórmulas guardadas en la 0.1. |
+| 17 | Base visual | 🟠 | ✅ Colores, letra, formas y borde en el tema; paso desde los ajustes actuales. Test de contraste en todas las combinaciones. |
+| 18 | Pantalla Masas | 🟠 | ✅ Los tres controles, Ajustar, ¿Para cuándo?, Hacer esta masa, Modo avanzado. |
+| 19 | Recetas | 🟠 | Lista de platos, **qué muestra el plato de una receta sin foto**, detalle, editor, modo cocina y barra. Lista + detalle en tablet, pendiente de la fase 14. |
+| 20 | Compras, Herramientas y ajustes | 🟡 | El mismo estilo, pestaña de personalización, ícono y arranque. |
+| 21 | Agregar sin IA | 🟠 | Foto, captura, PDF, dictado, varios links, Por revisar y versiones. |
+| 22 | Hoy, Diario y voz | 🟡 | ¿Qué cocino hoy?, Diario y leer en voz alta. Cambia la base de datos: migración con test. |
+| 23 | Haiku: base y lectura | 🟠 | Prueba del SDK, key, gasto y tope. Primero 20 recetas reales comparadas con el camino sin IA; si no mejora claramente, no se sigue. |
+| 24 | Haiku: ayudas | 🟡 | Traducir, ordenar, sustituir, crear y masas. |
+| 25 | Organizar y compartir | 🟠 | Colecciones, Semana, Despensa, "Todo listo a las…", archivos, `.receta`, Obsidian y widget. |
+
+| Versión | Fases | Qué trae |
+| --- | --- | --- |
+| **0.2** | 15–18 | Masas simples y el estilo nuevo en esa pantalla y en los colores de toda la app |
+| **0.3** | 19–20 | El estilo nuevo completo, y tablet |
+| **0.4** | 21–22 | Más formas de agregar, Hoy y Diario |
+| **0.5** | 23–24 | Haiku |
+| **0.6** | 25 | Organizar y compartir |
+| **1.0** | — | Los criterios de abajo, más lo pendiente de la 0.1 |
+
+### Pendiente de decidir
+
+- **Recetas sin foto** (fase 19): el plato vacío se repite mucho. Opciones: un dibujo simple en el centro según los ingredientes, la inicial, o un color de borde por etiqueta. Recomendado: el dibujo.
+- **Pestañas**: seguir con Recetas · Masas · Compras · Herramientas, o sumar Hoy en la fase 22. Recomendado: Hoy como encabezado de Recetas, sin quinta pestaña.
+- **Levadura para el mismo día o el día siguiente** 🔬: la referencia solo cubre 2–4 días. Hasta probarlas en tu cocina, van marcadas como estimación.
+
 ## Criterios para la 1.0
 
 - Dos semanas de uso real: al menos 20 recetas propias guardadas, 10 importadas de sitios distintos y 5 pizzadas hechas con la calculadora.
@@ -176,14 +406,10 @@ Las fases 1, 3 y 5–6 son Kotlin puro y se pueden avanzar en paralelo a la UI.
 
 ## Ideas para después de la 1.0
 
-- Planificador semanal de comidas que alimenta la lista de compras.
-- Leer una receta desde una foto (de un libro o una tarjeta) con reconocimiento de texto en el equipo (ML Kit).
-- Widget de temporizadores y de "receta del día"; atajos del ícono.
 - Información nutricional aproximada.
-- Exportar recetas como `.md` a la bóveda de Obsidian.
+- Avanzar de paso por voz en el modo cocina, sin tocar el teléfono.
 
 ## Preguntas abiertas
 
-- ⏳ Nombre de la app.
 - 🔬 Fuentes para densidades, levadura vs. tiempo/temperatura y temperaturas internas: se eligen y anotan en las fases 1, 6 y 12.
 - ¿Tienes planillas o recetas de masa que ya uses? Sirven como casos de prueba de la Fase 5.

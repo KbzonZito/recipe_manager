@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
@@ -30,15 +32,19 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.recetas.Graph
 import dev.martinvergara.recetas.R
 import dev.martinvergara.recetas.settings.AppSettings
+import dev.martinvergara.recetas.ui.components.enamelTop
 import dev.martinvergara.recetas.ui.components.rememberHaptic
+import dev.martinvergara.recetas.ui.components.FitText
 import dev.martinvergara.recetas.ui.dough.DoughScreen
 import dev.martinvergara.recetas.ui.recipes.RecipesScreen
 import dev.martinvergara.recetas.ui.shopping.ShoppingScreen
+import dev.martinvergara.recetas.ui.theme.LocalEnamel
 import dev.martinvergara.recetas.ui.tools.ToolsScreen
 
 /** The four tabs, with the bar at the bottom where the thumb is. */
@@ -68,13 +74,17 @@ fun MainScreen(
             ) { current ->
                 when (current) {
                     Tab.Recipes -> RecipesScreen(navigator, onUpdateSettings)
-                    Tab.Dough -> DoughScreen(navigator)
+                    Tab.Dough -> DoughScreen(navigator, onUpdateSettings)
                     Tab.Shopping -> ShoppingScreen(navigator, onUpdateSettings)
                     Tab.Tools -> ToolsScreen(navigator)
                 }
             }
         }
-        NavigationBar {
+        // The dough screen brings its own panel, and the bar is the bottom of it
+        NavigationBar(
+            containerColor = Color.Transparent,
+            modifier = if (tab == Tab.Dough) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier.enamelTop(),
+        ) {
             Tab.entries.forEach { t ->
                 val selected = t == tab
                 NavigationBarItem(
@@ -87,13 +97,13 @@ fun MainScreen(
                             Tab.Shopping -> BadgedBox(badge = { if (pending > 0) Badge { Text("$pending") } }) {
                                 Icon(if (selected) Icons.Rounded.ShoppingCart else Icons.Outlined.ShoppingCart, null)
                             }
-                            Tab.Tools -> BadgedBox(badge = { if (timers.isNotEmpty()) Badge { Text("${timers.size}") } }) {
+                            Tab.Tools -> BadgedBox(badge = { if (timers.isNotEmpty()) Badge(containerColor = LocalEnamel.current.heat, contentColor = LocalEnamel.current.onHeat) { Text("${timers.size}") } }) {
                                 Icon(if (selected) Icons.Rounded.Handyman else Icons.Outlined.Handyman, null)
                             }
                         }
                     },
                     label = {
-                        Text(
+                        FitText(
                             stringResource(
                                 when (t) {
                                     Tab.Recipes -> R.string.tab_recipes

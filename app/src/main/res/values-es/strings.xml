@@ -3,6 +3,13 @@
 <resources>
     <string name="about">Acerca de</string>
     <string name="about_body">Versión %1$s · Libre y de código abierto (GPL-3.0). Toca para abrir el proyecto en GitHub.</string>
+    <string name="accent_basil">Albahaca</string>
+    <string name="accent_enamel">Azul enlozado</string>
+    <string name="accent_ocean">Océano</string>
+    <string name="accent_olive">Oliva</string>
+    <string name="accent_plum">Ciruela</string>
+    <string name="accent_saffron">Azafrán</string>
+    <string name="accent_terracotta">Terracota</string>
     <string name="add">Agregar</string>
     <string name="add_flour">Harina</string>
     <string name="add_item_placeholder">Agregar: 500 g harina</string>
@@ -10,6 +17,10 @@
     <string name="add_recipe">Agregar receta</string>
     <string name="add_to_shopping">Agregar a la lista de compras</string>
     <string name="added_to_shopping">Agregado a la lista de compras</string>
+    <string name="adjust">Ajustar</string>
+    <string name="advanced_dough">Modo avanzado de masas</string>
+    <string name="advanced_dough_body">Mezcla de harinas, prefermentos, masa madre, temperatura del agua y levadura por horas</string>
+    <string name="advanced_dough_needed">Esta masa usa ajustes avanzados, por eso se queda aquí. Elige otro tipo para volver a la pantalla simple.</string>
     <string name="aisle_bakery">Panadería y repostería</string>
     <string name="aisle_dairy">Lácteos y huevos</string>
     <string name="aisle_drinks">Bebidas</string>
@@ -44,6 +55,7 @@
     <string name="bake_summary">%1$s %% hidratación · %2$s h ambiente · %3$s h frío</string>
     <string name="balls">Bolas</string>
     <string name="biga">Biga</string>
+    <string name="bread_flour">Harina de fuerza</string>
     <string name="by_hand">A mano</string>
     <string name="cancel">Cancelar</string>
     <string name="channel_done">Temporizadores terminados</string>
@@ -55,8 +67,10 @@
     <string name="clear_all_title">¿Vaciar toda la lista de compras?</string>
     <string name="clear_checked">Quitar los marcados</string>
     <string name="close">Cerrar</string>
+    <string name="cold_2_4">En frío de 2 a 4 días</string>
     <string name="cold_hours">En el refrigerador</string>
     <string name="cold_temp">Temperatura del refrigerador</string>
+    <string name="cold_water">Agua fría</string>
     <string name="converted">Convertido a métrico</string>
     <string name="cook">Cocción</string>
     <string name="cook_min">Cocción (min)</string>
@@ -66,6 +80,7 @@
     <string name="cup_note">1 taza = %1$s ml · 1 cda = %2$s ml (se cambia en Ajustes)</string>
     <string name="cup_size">Una \"taza\" es</string>
     <string name="cup_us">EE. UU. 240 ml</string>
+    <string name="days_in_fridge">Días en frío</string>
     <string name="delete">Eliminar</string>
     <string name="delete_recipe_body">Se eliminará \"%1$s\" con sus fotos.</string>
     <string name="delete_recipe_title">¿Eliminar la receta?</string>
@@ -81,9 +96,16 @@
     <string name="discs">Discos</string>
     <string name="done">Listo</string>
     <string name="doneness_note">Preferencias de cocción, no límites de seguridad.</string>
+    <string name="dough_past">No alcanza el tiempo. Lo más pronto para esta masa: %1$s</string>
     <string name="dough_quantity">Cuánta masa</string>
+    <string name="dough_ready">Masa lista</string>
     <string name="dynamic_color">Colores del fondo de pantalla</string>
     <string name="dynamic_color_body">Material You: la app toma los colores de tu fondo de pantalla</string>
+    <string name="each_ball">cada bola</string>
+    <string name="each_disc">cada disco</string>
+    <string name="each_loaf">cada pan</string>
+    <string name="each_pan">cada molde</string>
+    <string name="each_portion">cada porción</string>
     <string name="edit">Editar</string>
     <string name="edit_recipe">Editar receta</string>
     <string name="egg_ratio">Huevo</string>
@@ -123,6 +145,8 @@
     <string name="from_text">Texto</string>
     <string name="gas_mark">Marca de gas</string>
     <string name="gas_short">gas</string>
+    <string name="gluten_free">Sin gluten</string>
+    <string name="gluten_free_flour">Harina sin gluten</string>
     <string name="hand">Botones principales a la</string>
     <string name="hand_left">Izquierda</string>
     <string name="hand_right">Derecha</string>
@@ -132,6 +156,12 @@
     <string name="hours_minutes_short">%1$d h %2$d min</string>
     <string name="hours_short">%1$d h</string>
     <string name="hours_value">%1$s h</string>
+    <string name="how_many_balls">Cantidad de bolas</string>
+    <string name="how_many_discs">Cantidad de discos</string>
+    <string name="how_many_loaves">Cantidad de panes</string>
+    <string name="how_many_pans">Cantidad de moldes</string>
+    <string name="how_many_pizzas">Cantidad de pizzas</string>
+    <string name="how_many_portions">Cantidad de porciones</string>
     <string name="hydration">Hidratación</string>
     <string name="i_have_body">La receta usa %1$s. ¿Cuánto tienes? Todo lo demás se ajusta.</string>
     <string name="i_have_title">Tengo… %1$s</string>
@@ -149,6 +179,7 @@
     <string name="import_text_explain">Escribe un título y luego los encabezados \"Ingredientes\" y \"Preparación\". Sin encabezados, las líneas que empiezan con una cantidad son ingredientes.</string>
     <string name="import_text_hint">Desde un mensaje, una nota o un libro</string>
     <string name="importing">Importando…</string>
+    <string name="in_total">en total</string>
     <string name="inches">Pulgadas</string>
     <string name="ingredient">Ingrediente</string>
     <string name="ingredients">Ingredientes</string>
@@ -172,9 +203,12 @@
     <string name="loaves">Panes</string>
     <string name="log_bake">La hice</string>
     <string name="log_bake_body">Guarda esta masa en tu historial, con notas para afinar la próxima.</string>
+    <string name="log_bake_short">Anótala en tu historial, con notas</string>
+    <string name="make_dough">Hacer esta masa</string>
     <string name="malt">Malta diastásica</string>
     <string name="mark_cooked">Marcar como cocinada</string>
     <string name="marked_cooked">¡Bien! Marcada como cocinada</string>
+    <string name="measure_by">Medir por</string>
     <string name="minutes_short">%1$d min</string>
     <string name="mixing_method">Amasado</string>
     <string name="mode_balls">Bolas</string>
@@ -185,6 +219,7 @@
     <string name="mode_round">Diámetro</string>
     <string name="mode_total">Total</string>
     <string name="more">Más</string>
+    <string name="more_actions">Más opciones</string>
     <string name="more_amount">Más</string>
     <string name="multiply_by">Multiplica la receta por</string>
     <string name="my_formulas">Mis fórmulas</string>
@@ -226,10 +261,13 @@
     <string name="prep_min">Prep. (min)</string>
     <string name="preview">Cómo se entendió</string>
     <string name="previous">Anterior</string>
+    <string name="ready_hint">Elige cuándo vas a hornear y mira cuándo empezar.</string>
+    <string name="ready_when">¿Para cuándo?</string>
     <string name="recipe_deleted">Receta eliminada</string>
     <string name="recipe_text">Texto de la receta</string>
     <string name="recipe_text_placeholder">Panqueques\n\nIngredientes\n1 taza de harina\n2 huevos\n\nPreparación\nMezclar todo…</string>
     <string name="recipe_url">Link de la receta</string>
+    <string name="regular">Normal</string>
     <string name="reminder">Recordatorio</string>
     <string name="reminder_now">Hora de la masa</string>
     <string name="reminders_created">%d recordatorios creados</string>
@@ -237,13 +275,19 @@
     <string name="reset_style">Restablecer valores del estilo</string>
     <string name="rest">Reposo</string>
     <string name="rest_min">Reposo (min)</string>
+    <string name="rest_room">%1$s a temperatura ambiente</string>
+    <string name="rest_room_cold">%1$s a temperatura ambiente, %2$s en frío</string>
+    <string name="restore">Restaurar</string>
     <string name="room_hours">A temperatura ambiente</string>
     <string name="room_temp">Temperatura ambiente</string>
     <string name="safe_note">Temperaturas internas mínimas seguras (USDA). Mide en la parte más gruesa.</string>
     <string name="salt">Sal</string>
     <string name="save">Guardar</string>
     <string name="save_as_new">Guardar como nueva</string>
+    <string name="save_as_recipe">Guardar como receta</string>
+    <string name="save_as_recipe_body">Abre el editor con ingredientes y pasos</string>
     <string name="save_formula">Guardar</string>
+    <string name="save_formula_body">Guarda esta masa con un nombre</string>
     <string name="scale_by_pan">Ajustar por molde</string>
     <string name="scale_by_pan_body">Las cantidades cambian según la superficie del molde.</string>
     <string name="scale_factor">× %1$s</string>
@@ -261,6 +305,8 @@
     <string name="settings_language">Idioma</string>
     <string name="share">Compartir</string>
     <string name="share_import">Importar receta</string>
+    <string name="simple_mode">Usar la pantalla simple</string>
+    <string name="size">Tamaño</string>
     <string name="sort">Ordenar</string>
     <string name="sort_alpha">A–Z</string>
     <string name="sort_cooked">Más cocinadas</string>
@@ -282,7 +328,20 @@
     <string name="stand_mixer">Batidora</string>
     <string name="start">Iniciar</string>
     <string name="start_cooking">Cocinar</string>
+    <string name="step_cold">Guárdala tapada en el refrigerador %1$s.</string>
+    <string name="step_cold_note">Sirve de 2 a 4 días; 3 es lo ideal.</string>
+    <string name="step_dissolve">Mezcla %1$s hasta que se disuelva.</string>
+    <string name="step_divide">Divídela en %1$d partes de %2$s y dales forma.</string>
+    <string name="step_final_rest">Tápala y déjala levar %1$s más.</string>
+    <string name="step_knead">Amasa 10 min, hasta que quede lisa.</string>
+    <string name="step_knead_with">Agrega %1$s y amasa 10 min, hasta que quede lisa.</string>
+    <string name="step_mix">Agrega %1$s y mezcla 2 min, hasta que no quede harina seca.</string>
+    <string name="step_mix_all">Mezcla %1$s hasta que se una.</string>
     <string name="step_of">Paso %1$d de %2$d</string>
+    <string name="step_preferment">Prepara el prefermento (%1$s): mezcla %2$s. Tápalo y déjalo %3$s.</string>
+    <string name="step_rest">Tapa la masa y déjala reposar %1$s a temperatura ambiente.</string>
+    <string name="step_shape">Dale forma a la masa.</string>
+    <string name="step_temper">Sácala del refrigerador %1$s antes de hornear.</string>
     <string name="steps">Preparación</string>
     <string name="steps_help">Un paso por línea. Los tiempos como \"10 min\" se vuelven temporizadores.</string>
     <string name="steps_placeholder">Mezclar la harina y el agua.\nReposar 20 min.</string>
@@ -294,6 +353,7 @@
     <string name="style_new_york">New York</string>
     <string name="style_pan">Al molde</string>
     <string name="style_pasta">Pasta fresca</string>
+    <string name="style_pizza">Pizza</string>
     <string name="style_sourdough">Pan de masa madre</string>
     <string name="style_teglia">Romana en teglia</string>
     <string name="sugar">Azúcar</string>
@@ -313,8 +373,10 @@
     <string name="temperature">Temperatura</string>
     <string name="theme_dark">Oscuro</string>
     <string name="theme_light">Claro</string>
+    <string name="thick">Gruesa</string>
     <string name="thickness">Grosor</string>
     <string name="thickness_hint">%1$s por pieza. Más alto, más gruesa.</string>
+    <string name="thin">Fina</string>
     <string name="timer">Temporizador</string>
     <string name="timer_done">¡Tiempo!</string>
     <string name="timer_label">Nombre (opcional)</string>
@@ -363,6 +425,7 @@
     <string name="what_to_cook">¿Qué cocino?</string>
     <string name="what_to_cook_body">Di lo que tienes; las recetas se ordenan por lo poco que falta. Sal, aceite y agua no cuentan.</string>
     <string name="what_to_cook_placeholder">pollo, arroz, cebolla…</string>
+    <string name="which_dough">¿Qué masa?</string>
     <string name="width_cm">Ancho</string>
     <string name="with_n_ingredients">Con %1$d ingredientes</string>
     <string name="yeast_active_dry">Levadura seca activa</string>
@@ -396,6 +459,11 @@
         <item quantity="one">taza</item>
         <item quantity="other">tazas</item>
         <item quantity="many">tazas</item>
+    </plurals>
+    <plurals name="days_n">
+        <item quantity="one">%d día</item>
+        <item quantity="other">%d días</item>
+        <item quantity="many">%d días</item>
     </plurals>
     <plurals name="missing_n">
         <item quantity="one">Falta %1$d: %2$s</item>

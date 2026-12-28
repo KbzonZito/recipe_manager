@@ -70,6 +70,8 @@ data class DoughParams(
     val desiredDoughTempC: Double = 24.0,
     val flourTempC: Double = 21.0,
     val frictionC: Double = 4.0,
+    /** Gluten-free flour: pieces sized by area weigh [DoughCalculator.GLUTEN_FREE_WEIGHT] times more. */
+    val glutenFree: Boolean = false,
 )
 
 data class Line(val kind: LineKind, val grams: Double, val label: String = "", val percent: Double? = null)
@@ -117,12 +119,18 @@ object DoughCalculator {
 
     fun activity(tempC: Double): Double = 2.0.pow((tempC - REFERENCE_C) / DOUBLING_C)
 
+    /** A gluten-free base needs more dough for the same size. */
+    const val GLUTEN_FREE_WEIGHT = 1.17
+
     /** Grams of dough for one piece, from the size mode. */
-    fun pieceWeight(p: DoughParams): Double = when (p.sizeMode) {
-        SizeMode.BALLS -> p.ballWeight
-        SizeMode.ROUND -> PI * (p.diameterCm / 2).pow(2) * p.thickness
-        SizeMode.RECTANGLE -> p.widthCm * p.lengthCm * p.thickness
-        SizeMode.TOTAL -> p.totalWeight
+    fun pieceWeight(p: DoughParams): Double {
+        val perCm2 = p.thickness * if (p.glutenFree) GLUTEN_FREE_WEIGHT else 1.0
+        return when (p.sizeMode) {
+            SizeMode.BALLS -> p.ballWeight
+            SizeMode.ROUND -> PI * (p.diameterCm / 2).pow(2) * perCm2
+            SizeMode.RECTANGLE -> p.widthCm * p.lengthCm * perCm2
+            SizeMode.TOTAL -> p.totalWeight
+        }
     }
 
     fun pieces(p: DoughParams): Int = if (p.sizeMode == SizeMode.TOTAL) 1 else max(1, p.count)
@@ -222,6 +230,15 @@ enum class StageKind { PREFERMENT, MIX, BALL, FRIDGE, OUT_OF_FRIDGE, BAKE }
 object Schedule {
     private const val HOUR = 3_600_000L
 
+    /**
+     * Hours at room temperature before and after the middle of the process: before and after the
+     * fridge, or before and after dividing when there is no cold rest.
+     */
+    fun roomSplit(p: DoughParams): Pair<Double, Double> {
+        val first = if (p.coldHours > 0) minOf(p.roomHours / 2, 2.0) else p.roomHours * 2 / 3
+        return first to p.roomHours - first
+    }
+
     fun plan(p: DoughParams, bakeAtMillis: Long): List<Stage> {
         val room = (p.roomHours * HOUR).toLong()
         val cold = (p.coldHours * HOUR).toLong()
@@ -232,11 +249,11 @@ object Schedule {
             add(Stage(StageKind.MIX, mix))
             if (cold > 0) {
                 // A short bulk at room temperature, then balls go to the fridge; the rest is tempering
-                val bulk = minOf(room / 2, 2 * HOUR)
+                val bulk = (roomSplit(p).first * HOUR).toLong()
                 add(Stage(StageKind.FRIDGE, mix + bulk))
                 add(Stage(StageKind.OUT_OF_FRIDGE, bakeAtMillis - (room - bulk)))
             } else if (room > 0) {
-                add(Stage(StageKind.BALL, mix + room * 2 / 3))
+                add(Stage(StageKind.BALL, mix + (roomSplit(p).first * HOUR).toLong()))
             }
             add(Stage(StageKind.BAKE, bakeAtMillis))
         }
