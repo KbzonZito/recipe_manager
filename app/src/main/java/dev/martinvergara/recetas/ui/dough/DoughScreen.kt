@@ -1,5 +1,7 @@
 package dev.martinvergara.recetas.ui.dough
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
@@ -36,7 +38,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Folder
@@ -63,14 +67,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -78,19 +85,24 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.recetas.R
+import dev.martinvergara.recetas.ai.Assistant
 import dev.martinvergara.recetas.core.dough.DoughCalculator
 import dev.martinvergara.recetas.core.dough.DoughParams
 import dev.martinvergara.recetas.core.dough.DoughResult
 import dev.martinvergara.recetas.core.dough.DoughSpoons
 import dev.martinvergara.recetas.core.dough.DoughSteps
 import dev.martinvergara.recetas.core.dough.DoughStyle
-import dev.martinvergara.recetas.core.dough.LiquidType
+import dev.martinvergara.recetas.core.dough.Line
+import dev.martinvergara.recetas.core.dough.LineKind
 import dev.martinvergara.recetas.core.dough.SizeMode
 import dev.martinvergara.recetas.core.dough.YeastType
 import dev.martinvergara.recetas.core.dough.backToBase
+import dev.martinvergara.recetas.core.dough.daysCold
 import dev.martinvergara.recetas.core.dough.needsAdvanced
 import dev.martinvergara.recetas.core.dough.withGlutenFree
 import dev.martinvergara.recetas.core.dough.withYeast
@@ -110,18 +122,25 @@ import dev.martinvergara.recetas.ui.components.EnamelPanel
 import dev.martinvergara.recetas.ui.components.EnamelSlider
 import dev.martinvergara.recetas.ui.components.FitText
 import dev.martinvergara.recetas.ui.components.LocalSnacks
+import dev.martinvergara.recetas.ui.components.NudgeButton
 import dev.martinvergara.recetas.ui.components.PanelOverlap
 import dev.martinvergara.recetas.ui.components.PillChoice
+import dev.martinvergara.recetas.ui.components.TypeValueDialog
 import dev.martinvergara.recetas.ui.components.clearRows
+import dev.martinvergara.recetas.ui.components.fatName
+import dev.martinvergara.recetas.ui.components.grams
 import dev.martinvergara.recetas.ui.components.locale
+import dev.martinvergara.recetas.ui.components.nudge
 import dev.martinvergara.recetas.ui.components.number
-import dev.martinvergara.recetas.ui.components.rememberHaptic
 import dev.martinvergara.recetas.ui.components.styleName
 import dev.martinvergara.recetas.ui.components.yeastName
 import dev.martinvergara.recetas.ui.theme.LocalEnamel
 import dev.martinvergara.recetas.ui.theme.TABULAR
 import kotlin.math.pow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.put
 
 /** The dough tab: what to weigh above, three controls below. The full calculator is one setting away. */
 @Composable
@@ -294,7 +313,7 @@ private fun Controls(style: DoughStyle, mode: SizeMode, p: DoughParams) {
         SizeMode.TOTAL -> SliderRow(stringResource(R.string.weight), p.totalWeight, 200.0..3000.0, 50.0, weighed(p.totalWeight)) { set(p.copy(totalWeight = it)) }
     }
     if (mode != SizeMode.TOTAL) {
-        StepperRow(stringResource(howMany(style, mode)), "${p.count}", { set(p.copy(count = (p.count - 1).coerceAtLeast(1))) }, { set(p.copy(count = (p.count + 1).coerceAtMost(99))) })
+        StepperRow(stringResource(howMany(style, mode)), p.count.toDouble(), 1.0..99.0, 1.0, "${p.count}") { set(p.copy(count = it.toInt())) }
     }
     val levels = style.thicknesses
     if (levels != null && (mode == SizeMode.ROUND || mode == SizeMode.RECTANGLE)) {
@@ -312,29 +331,30 @@ private fun scaled(size: Int) = with(LocalDensity.current) { 16.sp.toDp() * (siz
 
 @Composable
 private fun SliderRow(label: String, value: Double, range: ClosedFloatingPointRange<Double>, step: Double, text: String, onChange: (Double) -> Unit) {
+    var typing by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(scaled(66)))
         EnamelSlider(value, range, step, onChange, Modifier.weight(1f).semantics { contentDescription = label; stateDescription = text })
-        Text(text, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR), textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(scaled(72)))
+        Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.type_value)) { typing = true }, contentAlignment = Alignment.CenterEnd) {
+            Text(text, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR), textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(scaled(82)))
+        }
     }
+    if (typing) TypeValueDialog(label, value, range, { typing = false }) { typing = false; onChange(it) }
 }
 
+/** − and + move by [by] and keep going while held; tapping the number types it. */
 @Composable
-private fun StepperRow(label: String, value: String, onLess: () -> Unit, onMore: () -> Unit) {
-    val haptic = rememberHaptic()
+private fun StepperRow(label: String, value: Double, range: ClosedFloatingPointRange<Double>, by: Double, text: String, onChange: (Double) -> Unit) {
+    var typing by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 54.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        RoundButton(Icons.Rounded.Remove, "${stringResource(R.string.less)}: $label") { haptic(); onLess() }
-        Box(Modifier.widthIn(min = 72.dp), contentAlignment = Alignment.Center) { AnimatedNumber(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR), fontWeight = null) }
-        RoundButton(Icons.Rounded.Add, "${stringResource(R.string.more_amount)}: $label") { haptic(); onMore() }
+        NudgeButton(Icons.Rounded.Remove, "${stringResource(R.string.less)}: $label") { onChange(nudge(value, -by, range)) }
+        Box(Modifier.widthIn(min = 80.dp).heightIn(min = 48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.type_value)) { typing = true }, contentAlignment = Alignment.Center) {
+            AnimatedNumber(text, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = TABULAR), fontWeight = null)
+        }
+        NudgeButton(Icons.Rounded.Add, "${stringResource(R.string.more_amount)}: $label") { onChange(nudge(value, by, range)) }
     }
-}
-
-@Composable
-private fun RoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = MaterialTheme.colorScheme.primary)
-    }
+    if (typing) TypeValueDialog(label, value, range, { typing = false }) { typing = false; onChange(if (by >= 1) Math.round(it).toDouble() else it) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -377,6 +397,7 @@ private fun SimpleSheets(p: DoughParams, r: DoughResult, overlays: DoughOverlays
                 )
                 ActionItem(Icons.Rounded.Folder, stringResource(R.string.my_formulas), null) { overlays.open = DoughOverlay.Formulas }
                 ActionItem(Icons.Rounded.History, stringResource(R.string.bake_log), null) { overlays.open = DoughOverlay.Bakes }
+                if (Assistant.ready.collectAsStateWithLifecycle().value) ActionItem(Icons.Rounded.AutoAwesome, stringResource(R.string.dough_help), stringResource(R.string.dough_help_body)) { overlays.open = DoughOverlay.Help }
                 ActionItem(Icons.Rounded.TaskAlt, stringResource(R.string.log_bake), stringResource(R.string.log_bake_short)) { overlays.open = DoughOverlay.LogBake }
                 ActionItem(Icons.Rounded.Share, stringResource(R.string.share), null) { close(); share() }
                 ActionItem(Icons.Rounded.NoteAdd, stringResource(R.string.save_as_recipe), stringResource(R.string.save_as_recipe_body)) { close(); toRecipe() }
@@ -405,7 +426,6 @@ private fun ActionItem(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
 @Composable
 private fun AdjustSheet(p: DoughParams, close: () -> Unit) {
     fun set(q: DoughParams) = DoughSession.update(q)
-    fun round(v: Double) = Math.round(v * 10) / 10.0
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.adjust), style = MaterialTheme.typography.headlineSmall)
         if (p.style.sizeModes.size > 1) {
@@ -432,18 +452,19 @@ private fun AdjustSheet(p: DoughParams, close: () -> Unit) {
             }
         }
         if (p.style.coldRested) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { set(p.withGlutenFree(!p.glutenFree)) }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(p.glutenFree, role = Role.Switch) { set(p.withGlutenFree(it)) }, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.gluten_free), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Switch(p.glutenFree, null)
             }
         }
         @Composable
-        fun percent(label: String, value: Double, step: Double, max: Double, min: Double = 0.0, change: (Double) -> DoughParams) =
-            StepperRow(label, "${number(value)} %", { set(change(round(value - step).coerceAtLeast(min))) }, { set(change(round(value + step).coerceAtMost(max))) })
-        percent(lineName(dev.martinvergara.recetas.core.dough.Line(dev.martinvergara.recetas.core.dough.LineKind.LIQUID, 0.0), p), p.hydration, 1.0, 100.0, 35.0) { p.copy(hydration = it) }
-        percent(dev.martinvergara.recetas.ui.components.fatName(p.fatType), p.fat, 0.5, 40.0) { p.copy(fat = it) }
-        percent(stringResource(R.string.sugar), p.sugar, 0.5, 20.0) { p.copy(sugar = it) }
-        percent(stringResource(R.string.salt), p.salt, 0.1, 5.0) { p.copy(salt = it) }
+        fun percent(label: String, value: Double, max: Double, min: Double = 0.0, change: (Double) -> DoughParams) =
+            StepperRow(label, value, min..max, 0.1, "${number(value, 2)} %") { set(change(it)) }
+        percent(lineName(dev.martinvergara.recetas.core.dough.Line(dev.martinvergara.recetas.core.dough.LineKind.LIQUID, 0.0), p), p.hydration, 100.0, 35.0) { p.copy(hydration = it) }
+        percent(dev.martinvergara.recetas.ui.components.fatName(p.fatType), p.fat, 40.0) { p.copy(fat = it) }
+        percent(stringResource(R.string.sugar), p.sugar, 20.0) { p.copy(sugar = it) }
+        percent(stringResource(R.string.salt), p.salt, 5.0) { p.copy(salt = it) }
+        if (p.yeastType.perFresh > 0) percent(yeastName(p.yeastType), DoughCalculator.yeastPercent(p), 5.0) { p.copy(yeastPercent = it, autoYeast = false) }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { set(p.backToBase()) }, border = BorderStroke(3.dp, LocalEnamel.current.rim), modifier = Modifier.height(50.dp)) { Text(stringResource(R.string.restore)) }
             Button(onClick = close, modifier = Modifier.weight(1f).height(50.dp)) { Text(stringResource(R.string.done)) }
@@ -465,7 +486,8 @@ private fun rememberSaveAsRecipe(p: DoughParams, r: DoughResult, navigator: Navi
 
 @Composable
 private fun restSummary(p: DoughParams): String = when {
-    p.style.coldRested -> stringResource(R.string.cold_2_4)
+    p.style.coldRested && p.daysCold >= 2 -> stringResource(R.string.cold_2_4)
+    p.style.coldRested && p.coldHours == 0.0 -> stringResource(R.string.same_day_rest, restText(p.roomHours))
     p.coldHours > 0 -> stringResource(R.string.rest_room_cold, restText(p.roomHours), restText(p.coldHours))
     else -> stringResource(R.string.rest_room, restText(p.roomHours))
 }

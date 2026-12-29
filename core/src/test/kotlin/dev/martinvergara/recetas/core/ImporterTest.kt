@@ -1,6 +1,7 @@
 package dev.martinvergara.recetas.core
 
 import dev.martinvergara.recetas.core.importer.ImportResult
+import dev.martinvergara.recetas.core.importer.PageBytes
 import dev.martinvergara.recetas.core.importer.RecipeImporter
 import dev.martinvergara.recetas.core.model.IngredientData
 import dev.martinvergara.recetas.core.scale.Pan
@@ -11,7 +12,9 @@ import dev.martinvergara.recetas.core.units.VolumeSystem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.io.File
 
 class ImporterTest {
     private val jsonLd = """
@@ -62,6 +65,40 @@ class ImporterTest {
         assertEquals("Pan", r.recipe.title)
         assertEquals(2, r.recipe.ingredients.size)
         assertEquals(2, r.recipe.steps.size)
+    }
+
+    @Test fun oldPagesKeepTheirAccents() {
+        val page = "<html><head><meta charset=\"iso-8859-1\"></head>Piña, azúcar y limón</html>"
+        assertEquals(page, PageBytes.decode(page.toByteArray(Charsets.ISO_8859_1)))
+        assertEquals("ñandú", PageBytes.decode("ñandú".toByteArray(Charsets.ISO_8859_1)))
+        assertEquals(page, PageBytes.decode(page.toByteArray(Charsets.UTF_8)))
+    }
+
+    /** Pages of real sites, downloaded by scripts/dev/check-sites.sh; they are not ours to keep in the repo. */
+    @Test fun realSites() {
+        val folder = System.getenv("RECIPE_PAGES")?.let(::File)
+        assumeTrue(folder != null)
+        val report = folder!!.listFiles { f -> f.extension == "html" }!!.sorted().map { f ->
+            val url = File(folder, f.nameWithoutExtension + ".url").readText().trim()
+            val r = RecipeImporter.fromHtml(PageBytes.decode(f.readBytes()), url)
+            if (r == null) "SIN DATOS\t$url" else with(r.recipe) {
+                "${if (title.isNotBlank() && ingredients.size >= 3 && steps.isNotEmpty()) "OK" else "INCOMPLETA"}\t$url\t$title | ${ingredients.size} ingr, ${steps.size} pasos, ${imageUrls.size} fotos\n" +
+                    ingredients.joinToString("\n") { "      ${it.original}  ->  ${it.amount ?: ""} ${it.unit} ${it.name}${if (it.note.isNotBlank()) " (${it.note})" else ""}" }
+            }
+        }
+        File(folder, "report.txt").writeText(report.joinToString("\n"))
+    }
+
+    /** Blogs whose data has no steps, or no data at all, but write them under a heading. */
+    @Test fun stepsFromTheHeadings() {
+        val page = """<html><head>%s</head><body><h1>Berenjena rebozada</h1><h2>Ingredientes</h2><p>Para 4</p><ul><li>1 berenjena</li><li>3 huevos</li><li>Pan rallado</li></ul>
+            <h2>Cómo hacer berenjena rebozada</h2><p>Ver video</p><p>1. Corta la berenjena en rodajas finas.</p><p>2. Pásalas por huevo y pan rallado, y fríelas.</p><h2>Más recetas</h2><ul><li>Otra</li><li>Otra más</li></ul></body></html>"""
+        val data = """<script type="application/ld+json">{"@type":"Recipe","name":"Berenjena","recipeIngredient":["1 berenjena","3 huevos","Pan rallado"]}</script>"""
+        for (head in listOf(data, "")) {
+            val r = RecipeImporter.fromHtml(page.format(head), "https://ejemplo.cl/x")!!.recipe
+            assertEquals(listOf("berenjena", "huevos", "Pan rallado"), r.ingredients.map { it.name })
+            assertEquals(listOf("Corta la berenjena en rodajas finas.", "Pásalas por huevo y pan rallado, y fríelas."), r.steps.map { it.text })
+        }
     }
 
     @Test fun noRecipe() {

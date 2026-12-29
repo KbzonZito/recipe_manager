@@ -9,13 +9,18 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,11 +30,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
@@ -59,13 +67,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -74,6 +88,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,6 +109,7 @@ import dev.martinvergara.recetas.ui.components.decimalSeparator
 import dev.martinvergara.recetas.ui.components.isSpanish
 import dev.martinvergara.recetas.ui.theme.LocalEnamel
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,25 +144,35 @@ fun RecipeEditScreen(id: Long, draftKey: String?, navigator: Navigator) {
         saving = true
         scope.launch {
             val newId = Graph.recipes.save(d, settings.cup.system, spanish)
+            info?.inboxId?.takeIf { it != 0L }?.let { Graph.db.inbox().delete(it) }
             if (id == 0L) navigator.recipeAdded(newId) else navigator.back()
         }
     }
 
     BackHandler(enabled = dirty) { confirmExit = true }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
+    val source = info?.takeIf { it.pages.isNotEmpty() || it.text.isNotBlank() }
+    val beside = source != null && navigator.wide
+    var showSource by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxSize().imePadding()) {
+        if (beside) Original(source, Modifier.weight(0.8f).fillMaxHeight().statusBarsPadding().padding(start = 16.dp, top = 16.dp, bottom = 16.dp))
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+        // The original stays in sight over the fields, so it can be compared line by line
+        AnimatedVisibility(source != null && !beside && showSource) {
+            if (source != null) Original(source, Modifier.fillMaxWidth().statusBarsPadding().height(280.dp).padding(start = 16.dp, end = 16.dp, top = 8.dp))
+        }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.padding(top = 8.dp).statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = 8.dp).then(if (showSource && !beside) Modifier else Modifier.statusBarsPadding()), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { if (dirty) confirmExit = true else navigator.back() }) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
                 Text(
                     stringResource(if (id == 0L) R.string.new_recipe else R.string.edit_recipe),
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
-            info?.let { ImportBanner(it) }
+            info?.takeIf { it.converted > 0 || it.approximate.isNotEmpty() || it.doubts.isNotEmpty() || it.note.isNotBlank() || source != null }?.let { ImportBanner(it) }
             PhotosRow(d.photos) { draft = d.copy(photos = it) }
             OutlinedTextField(
                 d.title, { draft = d.copy(title = it) }, label = { Text(stringResource(R.string.title)) },
@@ -209,11 +235,17 @@ fun RecipeEditScreen(id: Long, draftKey: String?, navigator: Navigator) {
             Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { if (dirty) confirmExit = true else navigator.back() }) { Text(stringResource(R.string.cancel)) }
                 Spacer(Modifier.weight(1f))
+                if (source != null && !beside) {
+                    TextButton(onClick = { showSource = !showSource }) { Text(stringResource(if (showSource) R.string.hide_original else R.string.see_original)) }
+                    Spacer(Modifier.width(8.dp))
+                }
                 Button(onClick = ::save, enabled = !saving && (d.title.isNotBlank() || d.ingredientsText.isNotBlank())) {
                     Text(stringResource(R.string.save))
                 }
             }
         }
+    }
+
     }
 
     if (confirmExit) {
@@ -236,11 +268,42 @@ private fun ImportBanner(info: ImportInfo) {
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.import_review), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
+            if (info.note.isNotBlank()) Text(info.note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            if (info.doubts.isNotEmpty()) {
+                Text(stringResource(R.string.doubtful_lines, info.doubts.joinToString("; ")), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
             if (info.converted > 0) {
                 Text(pluralStringResource(R.plurals.converted_n, info.converted, info.converted), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             if (info.approximate.isNotEmpty()) {
                 Text(stringResource(R.string.approximate_lines, info.approximate.joinToString("; ")), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        }
+    }
+}
+
+/** What the recipe was read from: the pages, which can be brought closer, or the text. */
+@Composable
+private fun Original(info: ImportInfo, modifier: Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+        if (info.pages.isEmpty()) {
+            SelectionContainer { Text(info.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) }
+        } else {
+            val pager = rememberPagerState { info.pages.size }
+            var zoom by remember { mutableFloatStateOf(1f) }
+            var pan by remember { mutableStateOf(Offset.Zero) }
+            LaunchedEffect(pager.currentPage) { zoom = 1f; pan = Offset.Zero }
+            HorizontalPager(pager, userScrollEnabled = zoom == 1f) { page ->
+                AsyncImage(
+                    Graph.pages.file(info.pages[page]), stringResource(R.string.page_n, page + 1), contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                        .transformable(rememberTransformableState { change, move, _ ->
+                            zoom = (zoom * change).coerceIn(1f, 5f)
+                            pan = if (zoom == 1f) Offset.Zero else pan + move
+                        }, canPan = { zoom > 1f })
+                        .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom = if (zoom > 1f) 1f else 2.5f; pan = Offset.Zero }) }
+                        .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y },
+                )
             }
         }
     }
@@ -300,11 +363,11 @@ private fun PhotosRow(photos: List<String>, onChange: (List<String>) -> Unit) {
         itemsIndexed(photos, key = { _, p -> p }) { index, p ->
             Box(Modifier.animateItem()) {
                 AsyncImage(
-                    Graph.photos.file(p), null, contentScale = ContentScale.Crop,
+                    Graph.photos.file(p), stringResource(R.string.photo_n, index + 1), contentScale = ContentScale.Crop,
                     modifier = Modifier.size(104.dp)
                         // The first one is the cover: it goes on the plate
                         .then(if (index == 0) Modifier.background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).border(3.dp, LocalEnamel.current.rim, CircleShape).padding(7.dp).clip(CircleShape) else Modifier.clip(RoundedCornerShape(20.dp)))
-                        .clickable { if (index > 0) onChange(listOf(p) + (photos - p)) },
+                        .clickable(enabled = index > 0, onClickLabel = stringResource(R.string.make_cover)) { onChange(listOf(p) + (photos - p)) },
                 )
                 if (index == 0) Icon(Icons.Rounded.Star, stringResource(R.string.cover), Modifier.align(Alignment.BottomStart).padding(6.dp).background(MaterialTheme.colorScheme.primary, CircleShape).padding(3.dp).size(14.dp), tint = MaterialTheme.colorScheme.onPrimary)
                 IconButton(

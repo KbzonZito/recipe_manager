@@ -1,12 +1,15 @@
 # Recetario: hoja de ruta
 
-> Estado: **0.1.0 publicada (fases 0–14); 0.2.0 publicada (fases 15–18); 0.3.0 publicada (fases 19–20)** · Creado: 2026-12-20 · Actualizado: 2026-12-28
+> Estado: **0.1.0 publicada (fases 0–14); 0.2.0 publicada (fases 15–18); 0.3.0 publicada (fases 19–20); 0.4.0 publicada (fases 21–25)** · Creado: 2026-12-20 · Actualizado: 2026-12-29
 >
-> **Lo que sigue** (planeado, sin empezar): recetas con el estilo nuevo, más formas de agregar recetas y Haiku opcional. Ver "Después de la 0.1".
+> **Lo que sigue**: probar Haiku con una key propia y 20 recetas reales (fase 23), y los criterios de la 1.0.
 >
-> Probado en el emulador (teléfono, claro/oscuro, EN/ES): calculadora, cronograma, importación por texto con conversión a métrico y °F → °C, escalado, lista de compras, temporizadores con alarma, conversor y tablas. 43 tests de `core`.
+> Probado en el emulador (teléfono, claro/oscuro, EN/ES): calculadora, cronograma, importación por texto con conversión a métrico y °F → °C, escalado, lista de compras, temporizadores con alarma, conversor y tablas. 88 tests entre `core` y la app.
 >
-> Pendiente antes de la 1.0: batería de HTML guardado de 15–20 sitios (fase 8), prueba de temporizadores en One UI (fase 9), restauración de respaldo en otro equipo (fase 13), revisión con TalkBack (fase 14) y los criterios de uso real de abajo.
+> Hecho el 2026-12-29: importador probado con 17 recetas reales de 13 sitios ES/EN, todas completas (`scripts/dev/check-sites.sh`; seis sitios más rechazan descargas automáticas y ahí se pega el texto), y revisión de nombres y tamaños táctiles de cada pantalla.
+>
+> Pendiente antes de la 1.0, porque necesita tus equipos: temporizadores en One UI (fase 9), restaurar un respaldo del teléfono en la tablet (fase 13), escuchar la app con TalkBack (fase 14) y los criterios de uso real de abajo.
+>
 > App Android para guardar, buscar e importar recetas, con una **calculadora de masas** pensada sobre todo para pizza (y pan, focaccia, pasta…), conversor de unidades, escalado de porciones, temporizadores, lista de compras, modo cocina y tablas de referencia. **Todo en sistema métrico**; las cucharadas, tazas, onzas y °F solo existen para convertirlas.
 
 Niveles de pensamiento (esfuerzo sugerido para Claude):
@@ -212,7 +215,8 @@ Peso del bollo, pasado de pulgadas a centímetros:
 **Dos diferencias a propósito:**
 
 - **Nuestras sumas cierran.** En su tabla los ingredientes suman más que los bollos que anuncia: 0,8 % más en la masa normal y 11,5 % más en la sin gluten. Aquí los porcentajes son idénticos, pero la harina se calcula para que el total dé justo el peso indicado (6 pizzas de 16": 1692 g de harina en vez de 1705 g).
-- **La levadura de la 0.1 se corrige.** Para 2–4 días de frío, el modelo actual da cerca de 0,1 % de levadura seca; la referencia usa 0,4 %, unas cuatro veces más. En el modo simple manda la referencia y el modelo por horas y temperatura queda solo en Avanzado.
+- **La levadura de la 0.1 se corrige.** Para 2–4 días de frío, el modelo de la 0.1 daba cerca de 0,1 % de levadura seca, porque contaba el refrigerador como una pieza lenta; la referencia usa 0,4 %. En el modo simple manda la referencia. Desde la fase 21 el modelo automático de Avanzado también se ajusta a ella (4 h a 21 °C más 72 h a 4 °C dan 0,4 % de seca activa) y la napolitana parte con 2–4 días de frío. Las fórmulas guardadas antes conservan sus gramos (`yeastModel = 1`).
+- **Comprobado** (2026-12-28): 2 pizzas de 12" (30,5 cm) dan bollos de 270 g y 1,3 g de levadura seca activa, igual que la referencia. Todos los valores se ajustan de a 0,1.
 
 #### La pantalla
 
@@ -364,7 +368,11 @@ Con **tu propia API key**, como en Bookloft. La key **nunca va en el APK ni en e
 - Lo que trae una página o una foto es un dato, no una orden: Haiku solo devuelve campos con formato fijo, y nada se guarda sin tu revisión.
 - Sin señal, sin saldo o con una respuesta rechazada o cortada, queda el camino sin IA.
 
-🔬 **Por verificar primero**: el SDK oficial de Java (3.27.0) pide Java 8+, pero su documentación no menciona Android. Hay que probarlo con R8 y medir cuánto suma al APK, que hoy pesa 5,3 MB. Si no conviene, se llama a la API directamente con lo que la app ya tiene.
+**SDK, medido el 2026-12-28**: el SDK oficial de Java (3.27.0) funciona con R8 solo agregando reglas `-dontwarn`, y deja el APK en 7,9 MB contra 5,7 MB sin él. Se llama a la API directamente (`core/ai/Haiku.kt`), que son tres pedidos.
+
+**Falta**: la comparación con 20 recetas reales y cualquier llamada con una key de verdad. Lo probado hasta ahora son tests con respuestas simuladas y las pantallas.
+
+**Lector de texto del teléfono**: ML Kit, en la versión que baja Google Play. Con todo lo de las fases 21–25 el APK pesa 6,8 MB. Lee en el teléfono; las estadísticas de uso que mandaría a Google quedan cortadas en el manifest.
 
 ### Fases
 
@@ -374,28 +382,26 @@ Con **tu propia API key**, como en Bookloft. La key **nunca va en el APK ni en e
 | 16 | Motor de masas | 🟠 | ✅ Proporciones y grosores nuevos, sin gluten, levadura fija para 2–4 días, ayuda en cucharadas. Tests contra la tabla de arriba y contra fórmulas guardadas en la 0.1. |
 | 17 | Base visual | 🟠 | ✅ Colores, letra, formas y borde en el tema; paso desde los ajustes actuales. Test de contraste en todas las combinaciones. |
 | 18 | Pantalla Masas | 🟠 | ✅ Los tres controles, Ajustar, ¿Para cuándo?, Hacer esta masa, Modo avanzado. |
-| 19 | Recetas | 🟠 | Lista de platos, un dibujo según el título y los ingredientes cuando no hay foto (`PlateDrawing`), detalle, editor, modo cocina y barra. Lista + detalle en tablet. |
-| 20 | Compras, Herramientas y ajustes | 🟡 | El mismo estilo, pestaña de personalización, ícono y arranque. |
-| 21 | Agregar sin IA | 🟠 | Foto, captura, PDF, dictado, varios links, Por revisar y versiones. |
-| 22 | Hoy, Diario y voz | 🟡 | ¿Qué cocino hoy?, Diario y leer en voz alta. Cambia la base de datos: migración con test. |
-| 23 | Haiku: base y lectura | 🟠 | Prueba del SDK, key, gasto y tope. Primero 20 recetas reales comparadas con el camino sin IA; si no mejora claramente, no se sigue. |
-| 24 | Haiku: ayudas | 🟡 | Traducir, ordenar, sustituir, crear y masas. |
-| 25 | Organizar y compartir | 🟠 | Colecciones, Semana, Despensa, "Todo listo a las…", archivos, `.receta`, Obsidian y widget. |
+| 19 | Recetas | 🟠 | ✅ Lista de platos, un dibujo según el título y los ingredientes cuando no hay foto (`PlateDrawing`), detalle, editor, modo cocina y barra. Lista + detalle en tablet. |
+| 20 | Compras, Herramientas y ajustes | 🟡 | ✅ El mismo estilo, pestaña de personalización, ícono y arranque. |
+| 21 | Agregar sin IA | 🟠 | ✅ Foto, captura, PDF, dictado, varios links, Por revisar y versiones. |
+| 22 | Hoy, Diario y voz | 🟡 | ✅ ¿Qué cocino hoy?, Diario y leer en voz alta. Cambia la base de datos: migración con test. |
+| 23 | Haiku: base y lectura | 🟠 | Código ✅: SDK medido, key, gasto y tope. Falta comparar 20 recetas reales con el camino sin IA; si no mejora claramente, se saca. |
+| 24 | Haiku: ayudas | 🟡 | ✅ Traducir, ordenar, sustituir, crear y masas. |
+| 25 | Organizar y compartir | 🟠 | ✅ Colecciones, Semana, Despensa, "Todo listo a las…", archivos, `.receta`, Obsidian y widget. |
 
 | Versión | Fases | Qué trae |
 | --- | --- | --- |
 | **0.2** | 15–18 | Masas simples y el estilo nuevo en esa pantalla y en los colores de toda la app |
 | **0.3** | 19–20 | El estilo nuevo completo, y tablet |
-| **0.4** | 21–22 | Más formas de agregar, Hoy y Diario |
-| **0.5** | 23–24 | Haiku |
-| **0.6** | 25 | Organizar y compartir |
+| **0.4** | 21–25 | Más formas de agregar, Hoy, Diario, Haiku, organizar y compartir. Iban en tres versiones (0.4 a 0.6) y se juntaron en una |
 | **1.0** | — | Los criterios de abajo, más lo pendiente de la 0.1 |
 
 ### Pendiente de decidir
 
 - ~~Recetas sin foto~~: decidido el 2026-12-28, un dibujo simple según los ingredientes.
-- **Pestañas**: seguir con Recetas · Masas · Compras · Herramientas, o sumar Hoy en la fase 22. Recomendado: Hoy como encabezado de Recetas, sin quinta pestaña.
-- **Levadura para el mismo día o el día siguiente** 🔬: la referencia solo cubre 2–4 días. Hasta probarlas en tu cocina, van marcadas como estimación.
+- ~~Pestañas~~: Hoy quedó como encabezado de Recetas, sin quinta pestaña.
+- **Levadura para el mismo día o el día siguiente** 🔬: la referencia solo cubre 2–4 días. Ya se puede elegir en ¿Para cuándo?, con 5 h sin frío o 24 h en frío y la levadura del modelo por horas (0,37 % y 0,46 % de seca activa), marcada como estimación hasta probarla en tu cocina.
 
 ## Criterios para la 1.0
 

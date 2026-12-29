@@ -54,9 +54,43 @@ object RecipeImporter {
         val siteName = doc.select("meta[property=og:site_name]").attr("content").ifBlank {
             runCatching { java.net.URI(url).host.removePrefix("www.") }.getOrDefault("")
         }
-        jsonLdRecipe(doc)?.let { return build(fromJsonLd(it, doc), url, siteName, system, ImportResult.Method.JSON_LD) }
-        microdata(doc)?.let { return build(it, url, siteName, system, ImportResult.Method.MICRODATA) }
-        return null
+        val (raw, method) = jsonLdRecipe(doc)?.let { fromJsonLd(it, doc) to ImportResult.Method.JSON_LD }
+            ?: microdata(doc)?.let { it to ImportResult.Method.MICRODATA }
+            ?: (Raw(title = doc.selectFirst("h1")?.text().orEmpty().ifBlank { doc.title() }, images = listOf(doc.select("meta[property=og:image]").attr("abs:content")).filter { it.startsWith("http") }) to ImportResult.Method.TEXT)
+        // Many blogs leave the steps, or almost everything, out of their data; the page still has them under a heading
+        val ingredients = if (raw.ingredients.size > 2) raw.ingredients else under(doc, ingredientHeading, listOnly = true).takeIf { it.size > raw.ingredients.size } ?: raw.ingredients
+        val steps = raw.steps.ifEmpty { under(doc, stepHeading, listOnly = false).map { StepData(it) } }
+        if (method == ImportResult.Method.TEXT && (ingredients.size < 2 || steps.isEmpty())) return null
+        return build(raw.copy(ingredients = ingredients, steps = steps), url, siteName, system, method)
+    }
+
+    private val ingredientHeading = Regex("""^(ingredientes?|ingredients?)\b""", RegexOption.IGNORE_CASE)
+    private val stepHeading = Regex("""^(preparaci[oó]n|elaboraci[oó]n|instrucciones|procedimiento|c[oó]mo (hacer|preparar|se hace)|instructions|directions|method|preparation|how to make)\b|\bpaso a paso\b""", RegexOption.IGNORE_CASE)
+
+    /** The list, or the paragraphs when there is none, between a heading and the next one. */
+    private fun under(doc: Document, heading: Regex, listOnly: Boolean): List<String> {
+        val blocks = doc.select("h1,h2,h3,h4,li,p").filter { it.tagName() != "p" || it.parents().none { p -> p.tagName() == "li" } }
+        blocks.forEachIndexed { i, h ->
+            if (!h.tagName().startsWith("h") || !heading.containsMatchIn(h.text().trim())) return@forEachIndexed
+            val inside = blocks.drop(i + 1).takeWhile { !it.tagName().startsWith("h") }.filter { it.text().isNotBlank() }
+            val list = inside.filter { it.tagName() == "li" }.map { it.text().trim() }
+            if (list.size >= 2) return list
+            if (!listOnly) {
+                // Loose paragraphs: short ones are captions and buttons
+                val text = inside.map { it.text().trim().replace(Regex("""^\d+[.)]\s*"""), "") }.filter { it.length > 25 }
+                if (text.size >= 2) return text
+            }
+        }
+        return emptyList()
+    }
+
+    /** What a page says without menus, ads nor comments, and its picture: for pages without recipe data. */
+    fun pageText(html: String, url: String): Pair<String, String?> {
+        val doc = Jsoup.parse(html, url)
+        val image = doc.select("meta[property=og:image]").attr("abs:content").ifBlank { null }
+        doc.select("script,style,nav,footer,header,aside,form,iframe,svg,[class*=comment],[id*=comment]").remove()
+        val lines = doc.body().wholeText().lines().map { it.trim() }.filter { it.isNotEmpty() }
+        return (listOf(doc.title()) + lines).joinToString("\n") to image
     }
 
     // ---- JSON-LD ----
@@ -212,6 +246,29 @@ object RecipeImporter {
         }
         val raw = Raw(title = title, ingredients = ingredients, steps = steps.map { StepData(it) })
         return build(raw, "", "", system, ImportResult.Method.TEXT)
+    }
+
+    /** A recipe already split in its parts (a file, or what an assistant transcribed): only the amounts are left to read. */
+    fun fromParts(
+        title: String,
+        ingredients: List<String>,
+        steps: List<StepData>,
+        system: VolumeSystem = VolumeSystem.US,
+        description: String = "",
+        yieldText: String = "",
+        prepMinutes: Int? = null,
+        cookMinutes: Int? = null,
+        restMinutes: Int? = null,
+        tags: List<String> = emptyList(),
+        notes: String = "",
+        sourceUrl: String = "",
+        sourceName: String = "",
+        images: List<String> = emptyList(),
+    ): ImportResult {
+        val total = listOfNotNull(prepMinutes, cookMinutes, restMinutes).takeIf { it.isNotEmpty() }?.sum()?.times(60L)
+        val raw = Raw(title, description, yieldText, prepMinutes?.times(60L), cookMinutes?.times(60L), total, images, ingredients, steps, tags)
+        val built = build(raw, sourceUrl, sourceName, system, ImportResult.Method.TEXT)
+        return built.copy(recipe = built.recipe.copy(notes = notes, restMinutes = restMinutes, cookMinutes = cookMinutes, prepMinutes = prepMinutes))
     }
 
     private fun startsWithAmount(line: String) =

@@ -1,5 +1,6 @@
 package dev.martinvergara.recetas.core.dough
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 
 /**
@@ -11,7 +12,9 @@ enum class DoughStyle {
     PIZZA, NEAPOLITAN, NEW_YORK, ROMAN_TEGLIA, PAN_PIZZA, FOCACCIA, BREAD, SOURDOUGH_BREAD, FRESH_PASTA, EMPANADAS, CUSTOM;
 
     /** Default parameters for the style. */
-    fun defaults(): DoughParams = when (this) {
+    fun defaults(): DoughParams = base().copy(yeastModel = 2)
+
+    private fun base(): DoughParams = when (this) {
         // Cold-rested pizza dough: always the same proportions, thickness only changes the weight.
         // The yeast is fixed for 2–4 days in the fridge (the time model gives far too little there).
         PIZZA -> DoughParams(
@@ -22,8 +25,8 @@ enum class DoughStyle {
         )
         NEAPOLITAN -> DoughParams(
             style = this, sizeMode = SizeMode.BALLS, count = 4, ballWeight = 250.0, diameterCm = 30.0, thickness = 0.33,
-            hydration = 62.0, salt = 2.8, yeastType = YeastType.FRESH, roomHours = 8.0, roomTempC = 21.0,
-            desiredDoughTempC = 24.0,
+            hydration = 62.0, salt = 2.8, yeastType = YeastType.ACTIVE_DRY, yeastPercent = 0.4, autoYeast = false,
+            roomHours = 4.0, roomTempC = 21.0, coldHours = 72.0, desiredDoughTempC = 24.0,
         )
         NEW_YORK -> DoughParams(
             style = this, sizeMode = SizeMode.ROUND, count = 2, diameterCm = 35.0, ballWeight = 290.0, thickness = 0.30,
@@ -89,7 +92,7 @@ enum class DoughStyle {
         }
 
     /** Fixed proportions and yeast, made for 2–4 days in the fridge. */
-    val coldRested: Boolean get() = this == PIZZA || this == PAN_PIZZA
+    val coldRested: Boolean get() = this == PIZZA || this == NEAPOLITAN || this == PAN_PIZZA
 
     /** Only offered in advanced mode. */
     val advancedOnly: Boolean
@@ -108,12 +111,39 @@ fun DoughParams.withYeast(type: YeastType): DoughParams {
     return copy(yeastType = type, yeastPercent = if (from > 0 && to > 0) yeastPercent * to / from else yeastPercent)
 }
 
+/** An unsaved dough from before 0.4 gets today's yeast; the same-day Neapolitan becomes the 2–4 day one. */
+fun DoughParams.withCurrentYeast(): DoughParams {
+    if (yeastModel >= 2 || !autoYeast) return copy(yeastModel = 2)
+    val base = style.defaults()
+    return if (style == DoughStyle.NEAPOLITAN && roomHours == 8.0 && coldHours == 0.0 && preferment == PrefermentType.NONE)
+        copy(yeastModel = 2, autoYeast = false, roomHours = base.roomHours, coldHours = base.coldHours, yeastPercent = base.yeastPercent, yeastType = base.yeastType, yeastFactor = 1.0).withYeast(if (yeastType.perFresh > 0) yeastType else base.yeastType)
+    else copy(yeastModel = 2)
+}
+
 /** Gluten-free flour drinks more water; going back restores the style's own hydration. */
 fun DoughParams.withGlutenFree(on: Boolean): DoughParams =
     if (on == glutenFree) this else copy(glutenFree = on, hydration = if (on) 80.0 else style.defaults().hydration)
 
-/** The style's own proportions again, keeping the size and how many. */
+/** Whole days in the fridge of a cold-rested dough; 0 is the same day. */
+val DoughParams.daysCold: Int get() = (coldHours / 24).roundToInt()
+
+/**
+ * The same dough for another day. 2 to 4 days share the reference yeast; sooner than that it is an
+ * estimate of the hours model, and any change the user made to the yeast is kept in proportion.
+ */
+fun DoughParams.readyIn(days: Int): DoughParams {
+    if (!style.coldRested) return this
+    fun strength(room: Double, d: Int) = if (d >= 2) 1.0 else DoughCalculator.freshYeastPercent(room, 21.0, d * 24.0, 4.0)
+    val room = if (days == 0) SAME_DAY_HOURS else style.defaults().roomHours
+    val factor = strength(room, days) / strength(roomHours, daysCold)
+    return copy(roomHours = room, coldHours = days * 24.0, yeastPercent = if (autoYeast) yeastPercent else (yeastPercent * factor * 1000).roundToInt() / 1000.0)
+}
+
+/** From mixing to the oven when there is no fridge. */
+private const val SAME_DAY_HOURS = 5.0
+
+/** The style's own proportions again, keeping the size, how many and the day. */
 fun DoughParams.backToBase(): DoughParams = style.defaults().copy(
     sizeMode = sizeMode, count = count, ballWeight = ballWeight, diameterCm = diameterCm,
-    widthCm = widthCm, lengthCm = lengthCm, thickness = thickness, totalWeight = totalWeight, coldHours = coldHours,
-)
+    widthCm = widthCm, lengthCm = lengthCm, thickness = thickness, totalWeight = totalWeight,
+).let { if (style.coldRested) it.readyIn(daysCold) else it.copy(coldHours = coldHours) }

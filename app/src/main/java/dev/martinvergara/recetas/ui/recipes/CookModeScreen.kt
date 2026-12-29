@@ -1,9 +1,12 @@
 package dev.martinvergara.recetas.ui.recipes
 
+import androidx.compose.material3.LocalContentColor
+import android.speech.tts.TextToSpeech
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Timer
@@ -41,6 +46,7 @@ import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -60,23 +67,34 @@ import dev.martinvergara.recetas.Graph
 import dev.martinvergara.recetas.R
 import dev.martinvergara.recetas.core.model.IngredientData
 import dev.martinvergara.recetas.core.parse.Durations
+import dev.martinvergara.recetas.core.plan.Language
 import dev.martinvergara.recetas.core.scale.Scaler
 import dev.martinvergara.recetas.core.units.normalize
 import dev.martinvergara.recetas.data.toData
 import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.timers.Timers
+import dev.martinvergara.recetas.ui.DiaryRoute
 import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.TimersRoute
 import dev.martinvergara.recetas.ui.components.EnamelPanel
+import dev.martinvergara.recetas.ui.components.FitText
 import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.components.PanelOverlap
 import dev.martinvergara.recetas.ui.components.Plate
+import dev.martinvergara.recetas.ui.components.Snacks
 import dev.martinvergara.recetas.ui.components.TimerPill
 import dev.martinvergara.recetas.ui.components.amountText
+import dev.martinvergara.recetas.ui.components.isSpanish
+import dev.martinvergara.recetas.ui.components.locale
 import dev.martinvergara.recetas.ui.components.rememberHaptic
 import dev.martinvergara.recetas.ui.components.rememberWithNotifications
 import dev.martinvergara.recetas.ui.theme.LocalEnamel
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val NUMBER_GAP = Regex("(\\d) (?=\\p{L})")
 
@@ -90,8 +108,8 @@ data class CookStep(val text: String, val section: String = "", val uses: List<C
 fun CookModeScreen(id: Long, factor: Double, navigator: Navigator) {
     val full by remember(id) { Graph.recipes.observe(id) }.collectAsStateWithLifecycle(null)
     val recipe = full ?: return
-    val scope = rememberCoroutineScope()
     val snacks = LocalSnacks.current
+    val addNote = stringResource(R.string.add_a_note)
     val cookedMsg = stringResource(R.string.marked_cooked)
     val ingredients = remember(recipe.ingredients, factor) { recipe.ingredients.map { Scaler.scale(it.toData(), factor) } }
     val shown = ingredients.map { it to CookIngredient(amountText(it.amount, it.unit, it.amountMax), it.name) }
@@ -103,10 +121,16 @@ fun CookModeScreen(id: Long, factor: Double, navigator: Navigator) {
         Text(stringResource(R.string.enjoy), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(24.dp))
         Button(onClick = {
-            scope.launch { Graph.recipes.markCooked(id); snacks.show(cookedMsg) }
+            Graph.scope.launch { cooked(id, snacks, cookedMsg, addNote, navigator) }
             navigator.back()
         }) { Text(stringResource(R.string.mark_cooked)) }
     }
+}
+
+/** Counts it, writes it in the diary and offers to say how it came out. */
+suspend fun cooked(id: Long, snacks: Snacks, message: String, action: String, navigator: Navigator) {
+    val entry = Graph.recipes.markCooked(id) ?: return
+    withContext(Dispatchers.Main) { snacks.show(message, action) { navigator.open(DiaryRoute(entry.id)) } }
 }
 
 /** One step at a time, big text, screen on, timers a tap away; the buttons stay under the thumb. */
@@ -128,6 +152,7 @@ fun CookPager(title: String, steps: List<CookStep>, ingredients: List<CookIngred
     val start = rememberWithNotifications {
         pending?.let { (label, ms) -> scope.launch { Timers.start(context, label, ms) } }
     }
+    Voice(settings.readAloud, steps.getOrNull(pager.settledPage)?.text)
     val progress by animateFloatAsState(if (steps.isEmpty()) 1f else (pager.currentPage + 1f) / (steps.size + 1), label = "progress")
 
     Column(Modifier.fillMaxSize()) {
@@ -169,6 +194,9 @@ fun CookPager(title: String, steps: List<CookStep>, ingredients: List<CookIngred
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
                     IconButton(onClick = { showIngredients = true }) { Icon(Icons.AutoMirrored.Rounded.List, stringResource(R.string.ingredients)) }
+                    IconButton(onClick = { haptic(); scope.launch { Graph.settings.update { it.copy(readAloud = !it.readAloud) } } }) {
+                        Icon(if (settings.readAloud) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff, stringResource(if (settings.readAloud) R.string.stop_reading else R.string.read_aloud), tint = if (settings.readAloud) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                    }
                     FilledTonalIconButton(
                         onClick = { haptic(); scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
                         enabled = pager.currentPage > 0, shape = CircleShape, modifier = Modifier.size(64.dp),
@@ -176,10 +204,10 @@ fun CookPager(title: String, steps: List<CookStep>, ingredients: List<CookIngred
                     Button(
                         onClick = { haptic(); scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                         enabled = pager.currentPage < steps.size,
-                        modifier = Modifier.weight(1f).height(64.dp),
+                        modifier = Modifier.weight(1f).height(64.dp), contentPadding = PaddingValues(horizontal = 12.dp),
                     ) {
-                        Text(stringResource(R.string.next), style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.width(8.dp))
+                        FitText(stringResource(R.string.next))
+                        Spacer(Modifier.width(4.dp))
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, null)
                     }
                 }
@@ -211,4 +239,25 @@ private fun ingredientsIn(text: String, ingredients: List<IngredientData>): List
         // Match the main word or its singular/plural form
         t.contains(" $main") || t.contains(" ${main.trimEnd('s')} ") || t.contains(" ${main.removeSuffix("es")} ")
     }.distinctBy { it.name }.take(6)
+}
+
+/** Says each step when it comes on screen, in the language it is written in. */
+@Composable
+private fun Voice(on: Boolean, text: String?) {
+    val context = LocalContext.current
+    val app = locale()
+    var voice by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(on) {
+        var engine: TextToSpeech? = null
+        if (on) engine = TextToSpeech(context.applicationContext) { status -> if (status == TextToSpeech.SUCCESS) voice = engine }
+        onDispose { voice = null; engine?.stop(); engine?.shutdown() }
+    }
+    LaunchedEffect(voice, text) {
+        val v = voice ?: return@LaunchedEffect
+        if (text == null) { v.stop(); return@LaunchedEffect }
+        val spanish = Language.isSpanish(text) ?: (app.language == "es")
+        val own = if (spanish == (app.language == "es")) app else Locale.forLanguageTag(if (spanish) "es" else "en")
+        v.language = own
+        v.speak(text, TextToSpeech.QUEUE_FLUSH, null, "step")
+    }
 }

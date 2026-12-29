@@ -1,7 +1,9 @@
 package dev.martinvergara.recetas.ui.tools
 
+import androidx.compose.foundation.selection.toggleable
 import android.content.Intent
 import android.net.Uri
+import android.text.format.DateFormat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,6 +54,7 @@ import androidx.core.os.LocaleListCompat
 import dev.martinvergara.recetas.BuildConfig
 import dev.martinvergara.recetas.R
 import dev.martinvergara.recetas.backup.Backup
+import dev.martinvergara.recetas.core.shopping.Shopping
 import dev.martinvergara.recetas.settings.Accent
 import dev.martinvergara.recetas.settings.AppSettings
 import dev.martinvergara.recetas.settings.CupSize
@@ -63,7 +67,10 @@ import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.Tab
 import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.components.PillChoice
+import dev.martinvergara.recetas.ui.components.decimalSeparator
+import dev.martinvergara.recetas.ui.components.isSpanish
 import dev.martinvergara.recetas.ui.recipes.FlowChips
+import dev.martinvergara.recetas.ui.recipes.exportNotes
 import dev.martinvergara.recetas.ui.theme.enamelLook
 import dev.martinvergara.recetas.ui.theme.isDark
 import kotlinx.coroutines.launch
@@ -109,6 +116,18 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
         }
     }
 
+    val spanish = isSpanish()
+    val decimal = decimalSeparator()
+    val notesFmt = stringResource(R.string.notes_exported)
+    val notesFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching { exportNotes(context, uri, spanish, decimal) }
+                .onSuccess { snacks.show(String.format(notesFmt, it)) }
+                .onFailure { snacks.show(failedMsg) }
+        }
+    }
+
     ToolScaffold(stringResource(R.string.settings), navigator::back) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
             Header(stringResource(R.string.settings_personalize))
@@ -143,6 +162,8 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
                 listOf(Tab.Recipes to stringResource(R.string.tab_recipes), Tab.Dough to stringResource(R.string.tab_dough), Tab.Shopping to stringResource(R.string.tab_shopping), Tab.Tools to stringResource(R.string.tab_tools)),
                 s.startTab,
             ) { t -> onUpdate { it.copy(startTab = t) } }
+            Toggle(stringResource(R.string.bar_dough), stringResource(R.string.bar_body), Tab.Dough !in s.hiddenTabs) { v -> onUpdate { it.copy(hiddenTabs = if (v) it.hiddenTabs - Tab.Dough else it.hiddenTabs + Tab.Dough) } }
+            Toggle(stringResource(R.string.bar_shopping), stringResource(R.string.bar_body), Tab.Shopping !in s.hiddenTabs) { v -> onUpdate { it.copy(hiddenTabs = if (v) it.hiddenTabs - Tab.Shopping else it.hiddenTabs + Tab.Shopping) } }
 
             Header(stringResource(R.string.settings_language))
             val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
@@ -158,6 +179,9 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
             Toggle(stringResource(R.string.advanced_dough), stringResource(R.string.advanced_dough_body), s.advancedDough) { v -> onUpdate { it.copy(advancedDough = v) } }
             Toggle(stringResource(R.string.keep_screen_on), stringResource(R.string.keep_screen_on_body), s.keepScreenOnCooking) { v -> onUpdate { it.copy(keepScreenOnCooking = v) } }
             Toggle(stringResource(R.string.haptics), stringResource(R.string.haptics_body), s.haptics) { v -> onUpdate { it.copy(haptics = v) } }
+
+            Header(stringResource(R.string.settings_assistant))
+            AssistantSettings(onUpdate)
 
             Header(stringResource(R.string.settings_backup))
             Text(stringResource(R.string.backup_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
@@ -177,6 +201,13 @@ fun SettingsScreen(navigator: Navigator, onUpdate: ((AppSettings) -> AppSettings
                     if (s.backupFolder == null) TextButton(onClick = { folderPicker.launch(null) }) { Text(stringResource(R.string.choose_folder)) }
                     else TextButton(onClick = { onUpdate { it.copy(backupFolder = null) }; Backup.schedule(context, false) }) { Text(stringResource(R.string.turn_off)) }
                 },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.export_notes)) },
+                supportingContent = { Text(stringResource(R.string.export_notes_body)) },
+                trailingContent = { TextButton(onClick = { notesFolder.launch(null) }) { Text(stringResource(R.string.choose_folder)) } },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
 
@@ -227,8 +258,9 @@ private fun Toggle(title: String, body: String, checked: Boolean, onChange: (Boo
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(body) },
-        trailingContent = { Switch(checked, onChange) },
-        modifier = Modifier.clickable { onChange(!checked) },
+        trailingContent = { Switch(checked, null) },
+        // One control for the screen reader: the name with its switch
+        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
 }

@@ -26,6 +26,10 @@ data class RecipeEntity(
     val cookCount: Int = 0,
     val lastCookedAt: Long? = null,
     val doughFormulaId: Long? = null,
+    /** The recipe this one is a version of. */
+    @ColumnInfo(index = true) val parentId: Long? = null,
+    /** Written by the assistant and never cooked. */
+    @ColumnInfo(defaultValue = "0") val untested: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
 ) {
@@ -148,3 +152,60 @@ data class TimerEntity(
     val reminder: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
 )
+
+/** Something shared or photographed that still has to become a recipe. */
+@Entity(tableName = "inbox")
+data class InboxEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** A link, or the text itself. */
+    val text: String = "",
+    /** Names of the pages (images) inside filesDir/inbox, newline separated. */
+    val pages: String = "",
+    val title: String = "",
+    /** What was read, as [ReadRecipe] JSON; empty until then. */
+    val draft: String = "",
+    /** Name of the [IntakeProblem] that stopped it, if any. */
+    val problem: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+) {
+    val pageFiles: List<String> get() = pages.split('\n').filter { it.isNotBlank() }
+}
+
+/** One time a recipe was cooked. Stays when the recipe is deleted: it is a diary. */
+@Entity(tableName = "diary", indices = [Index("recipeId"), Index("cookedAt")])
+data class DiaryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val recipeId: Long?,
+    val title: String,
+    val notes: String = "",
+    val rating: Int = 0,
+    /** File name inside filesDir/photos. */
+    val photo: String? = null,
+    val cookedAt: Long = System.currentTimeMillis(),
+)
+
+@Entity(tableName = "collections", indices = [Index("name", unique = true)])
+data class CollectionEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val createdAt: Long = System.currentTimeMillis())
+
+@Entity(
+    tableName = "collection_recipes",
+    primaryKeys = ["collectionId", "recipeId"],
+    foreignKeys = [
+        ForeignKey(CollectionEntity::class, ["id"], ["collectionId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(RecipeEntity::class, ["id"], ["recipeId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("recipeId")],
+)
+data class CollectionRecipe(val collectionId: Long, val recipeId: Long)
+
+/** A recipe planned for a day (days since 1970). */
+@Entity(
+    tableName = "week_plan",
+    foreignKeys = [ForeignKey(RecipeEntity::class, ["id"], ["recipeId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("recipeId"), Index("day")],
+)
+data class PlanEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0, val day: Long, val recipeId: Long, val factor: Double = 1.0)
+
+/** Something that is always at home. */
+@Entity(tableName = "pantry")
+data class PantryEntity(@PrimaryKey val name: String, val createdAt: Long = System.currentTimeMillis())

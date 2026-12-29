@@ -4,4 +4,10 @@
     <color name="brand_light">#D0DEF0</color>
     <color name="steel">#C9D7DC</color>
     <color name="splash_background">@color/steel</color>
+    <color name="tile">#FDFEFE</color>
+    <color name="rim">#1B3F7A</color>
+    <color name="text">#16222E</color>
+    <color name="text_soft">#465866</color>
+    <color name="heat">#B0361A</color>
+    <color name="plate_soft">#D0DEF0</color>
 </resources>

@@ -47,7 +47,11 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddShoppingCart
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import androidx.compose.material.icons.rounded.CopyAll
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
@@ -55,28 +59,31 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.LocalPizza
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.RoomService
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -93,6 +100,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -101,6 +109,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -113,12 +122,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import coil3.compose.AsyncImage
 import dev.martinvergara.recetas.Graph
 import dev.martinvergara.recetas.R
+import dev.martinvergara.recetas.ai.Assistant
 import dev.martinvergara.recetas.core.dough.DoughCalculator
+import dev.martinvergara.recetas.core.dough.SizeMode
 import dev.martinvergara.recetas.core.drawing.PlateDrawing
 import dev.martinvergara.recetas.core.model.IngredientData
 import dev.martinvergara.recetas.core.parse.Durations
@@ -128,6 +140,8 @@ import dev.martinvergara.recetas.core.scale.Pan
 import dev.martinvergara.recetas.core.scale.Scaler
 import dev.martinvergara.recetas.core.units.MetricUnit
 import dev.martinvergara.recetas.data.FullRecipe
+import dev.martinvergara.recetas.data.PlanEntity
+import dev.martinvergara.recetas.data.RecipeRepository
 import dev.martinvergara.recetas.data.ShoppingActions
 import dev.martinvergara.recetas.data.StepEntity
 import dev.martinvergara.recetas.data.toData
@@ -135,10 +149,13 @@ import dev.martinvergara.recetas.settings.Hand
 import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.timers.Timers
 import dev.martinvergara.recetas.ui.CookRoute
+import dev.martinvergara.recetas.ui.Drafts
 import dev.martinvergara.recetas.ui.EditRoute
 import dev.martinvergara.recetas.ui.Navigator
+import dev.martinvergara.recetas.ui.RecipeRoute
 import dev.martinvergara.recetas.ui.Tab
 import dev.martinvergara.recetas.ui.TimersRoute
+import dev.martinvergara.recetas.ui.TogetherRoute
 import dev.martinvergara.recetas.ui.components.AnimatedNumber
 import dev.martinvergara.recetas.ui.components.CheckCircle
 import dev.martinvergara.recetas.ui.components.EnamelPanel
@@ -160,12 +177,23 @@ import dev.martinvergara.recetas.ui.components.styleName
 import dev.martinvergara.recetas.ui.components.travels
 import dev.martinvergara.recetas.ui.dough.DoughSession
 import dev.martinvergara.recetas.ui.dough.decodeParams
+import dev.martinvergara.recetas.ui.intake.SheetAction
+import dev.martinvergara.recetas.ui.plan.CollectionsSheet
+import dev.martinvergara.recetas.ui.plan.DaySheet
+import dev.martinvergara.recetas.ui.plan.DiaryEntrySheet
+import dev.martinvergara.recetas.ui.plan.addedText
+import dev.martinvergara.recetas.ui.plan.diaryDate
 import dev.martinvergara.recetas.ui.theme.LocalEnamel
 import dev.martinvergara.recetas.ui.theme.TABULAR
 import kotlin.math.ceil
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.put
+
+private enum class RecipeSheet { Haiku, Collections, Day }
 
 /** A recipe. [embedded] next to the list on wide screens, where there is nothing to go back to. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeDetailScreen(id: Long, navigator: Navigator, embedded: Boolean = false) {
     val full by remember(id) { Graph.recipes.observe(id) }.collectAsStateWithLifecycle(null)
@@ -196,7 +224,14 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator, embedded: Boolean = false
     val originals = remember(recipe.ingredients) { recipe.ingredients.map { it.toData() } }
     val ingredients = remember(originals, factor) { originals.map { Scaler.scale(it, factor) } }
     val drawing = remember(r.title, originals) { PlateDrawing.of(r.title, originals.map { it.name }) }
-    val addedMsg = stringResource(R.string.added_to_shopping)
+    val assistant by Assistant.ready.collectAsStateWithLifecycle()
+    val versions by remember(id, r.parentId) { Graph.recipes.versions(r) }.collectAsStateWithLifecycle(emptyList())
+    val diary by remember(id) { Graph.db.diary().observeFor(id) }.collectAsStateWithLifecycle(emptyList())
+    var sheet by remember { mutableStateOf<RecipeSheet?>(null) }
+    var entry by rememberSaveable(id) { mutableStateOf<Long?>(null) }
+    val addNote = stringResource(R.string.add_a_note)
+    val plannedMsg = stringResource(R.string.added_to_week)
+    val versionTitle = stringResource(R.string.version_title, r.title)
     val deletedMsg = stringResource(R.string.recipe_deleted)
     val undo = stringResource(R.string.undo)
     val cookedMsg = stringResource(R.string.marked_cooked)
@@ -210,6 +245,7 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator, embedded: Boolean = false
                     onPhoto = if (recipe.photos.isEmpty()) null else ({ photos = true }),
                 ) { MetaLine(recipe) }
                 Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (r.untested) Text(stringResource(R.string.untested), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 14.dp, vertical = 8.dp))
                     if (r.description.isNotBlank()) Text(r.description, style = MaterialTheme.typography.bodyLarge)
                     AnimatedVisibility(factor != 1.0) {
                         Text(
@@ -237,6 +273,27 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator, embedded: Boolean = false
                             label = "part",
                         ) { steps ->
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) { if (steps) StepsList(recipe.steps, title = false) else shopping() }
+                        }
+                    }
+                    val written = diary.filter { it.notes.isNotBlank() || it.photo != null }.take(3)
+                    if (written.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.tool_diary), style = MaterialTheme.typography.titleMedium)
+                            written.forEach { d ->
+                                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { entry = d.id }.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    d.photo?.let { RecipePlate(it, drawing, Modifier.size(52.dp)) }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(diaryDate(d.cookedAt), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        if (d.notes.isNotBlank()) Text(d.notes, style = MaterialTheme.typography.bodyLarge)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (versions.isNotEmpty()) {
+                        Column {
+                            Text(stringResource(R.string.versions), style = MaterialTheme.typography.titleMedium)
+                            FlowChips(versions) { v -> SuggestionChip(onClick = { if (embedded) navigator.selected = v.id else navigator.replace(RecipeRoute(v.id)) }, label = { Text(v.title) }) }
                         }
                     }
                     if (r.notes.isNotBlank()) {
@@ -270,40 +327,11 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator, embedded: Boolean = false
                     IconButton(onClick = {
                         haptic()
                         scope.launch {
-                            ShoppingActions.add(ingredients, r.title)
-                            snacks.show(addedMsg)
+                            snacks.show(addedText(context, ShoppingActions.add(ingredients, r.title)))
                         }
                     }) { Icon(Icons.Rounded.AddShoppingCart, stringResource(R.string.add_to_shopping)) }
                     IconButton(onClick = { navigator.open(EditRoute(id)) }) { Icon(Icons.Rounded.Edit, stringResource(R.string.edit)) }
-                    Box {
-                        IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
-                        DropdownMenu(menu, { menu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.delete)) },
-                                leadingIcon = { Icon(Icons.Rounded.Delete, null) },
-                                onClick = { menu = false; confirmDelete = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.scale_by_pan)) },
-                                leadingIcon = { Icon(Icons.Rounded.Straighten, null) },
-                                onClick = { menu = false; scaleSheet = true },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.share)) },
-                                leadingIcon = { Icon(Icons.Rounded.Share, null) },
-                                onClick = {
-                                    menu = false
-                                    val text = shareText(recipe, ingredients, spanish, decimal)
-                                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, r.title).putExtra(Intent.EXTRA_TEXT, text), null))
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.mark_cooked)) },
-                                leadingIcon = { Icon(Icons.Rounded.CheckCircle, null) },
-                                onClick = { menu = false; scope.launch { Graph.recipes.markCooked(id); snacks.show(cookedMsg) } },
-                            )
-                        }
-                    }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_options)) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     val servings: @Composable () -> Unit = { Servings(r.servings, factor) { haptic(); factor = it } }
@@ -319,6 +347,38 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator, embedded: Boolean = false
         }
     }
 
+    if (menu) {
+        ModalBottomSheet(onDismissRequest = { menu = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            fun go(action: () -> Unit) { menu = false; action() }
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp)) {
+                SheetAction(Icons.Rounded.Delete, stringResource(R.string.delete)) { go { confirmDelete = true } }
+                SheetAction(Icons.Rounded.UploadFile, stringResource(R.string.share_file), stringResource(R.string.share_file_body)) { go { scope.launch { shareFile(context, recipe) } } }
+                SheetAction(Icons.Rounded.Share, stringResource(R.string.share_text)) {
+                    go {
+                        val text = shareText(recipe, ingredients, spanish, decimal)
+                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, r.title).putExtra(Intent.EXTRA_TEXT, text), null))
+                    }
+                }
+                SheetAction(Icons.Rounded.Straighten, stringResource(R.string.scale_by_pan)) { go { scaleSheet = true } }
+                SheetAction(Icons.Rounded.RoomService, stringResource(R.string.tool_together), stringResource(R.string.tool_together_body)) { go { navigator.open(TogetherRoute(id)) } }
+                SheetAction(Icons.Rounded.CopyAll, stringResource(R.string.make_version), stringResource(R.string.make_version_body)) {
+                    go { scope.launch { Graph.recipes.versionOf(id, versionTitle, spanish, decimal)?.let { navigator.open(EditRoute(draftKey = Drafts.put(it, null))) } } }
+                }
+                if (assistant) SheetAction(Icons.Rounded.AutoAwesome, stringResource(R.string.ask_haiku), stringResource(R.string.ask_haiku_body)) { go { sheet = RecipeSheet.Haiku } }
+                SheetAction(Icons.Rounded.CollectionsBookmark, stringResource(R.string.collections)) { go { sheet = RecipeSheet.Collections } }
+                SheetAction(Icons.Rounded.CalendarMonth, stringResource(R.string.plan_day)) { go { sheet = RecipeSheet.Day } }
+                SheetAction(Icons.Rounded.CheckCircle, stringResource(R.string.mark_cooked)) { go { Graph.scope.launch { cooked(id, snacks, cookedMsg, addNote, navigator) } } }
+            }
+        }
+    }
+    when (sheet) {
+        RecipeSheet.Haiku -> AskHaikuSheet(recipe, navigator) { sheet = null }
+        RecipeSheet.Collections -> CollectionsSheet(id) { sheet = null }
+        RecipeSheet.Day -> DaySheet({ sheet = null }) { day -> sheet = null; scope.launch { Graph.db.plan().addToPlan(listOf(PlanEntity(day = day, recipeId = id))); snacks.show(plannedMsg) } }
+        null -> {}
+    }
+    diary.firstOrNull { it.id == entry }?.let { DiaryEntrySheet(it, navigator) { entry = null } }
+
     if (photos) PhotoViewer(recipe.photos.map { it.fileName }) { photos = false }
 
     if (confirmDelete) {
@@ -329,11 +389,10 @@ fun RecipeDetailScreen(id: Long, navigator: Navigator, embedded: Boolean = false
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    val snapshot = recipe
                     if (embedded) navigator.selected = null else navigator.back()
                     Graph.scope.launch {
-                        Graph.recipes.delete(id)
-                        snacks.show(deletedMsg, undo) { Graph.scope.launch { Graph.recipes.restore(snapshot) } }
+                        val bringBack = Graph.recipes.delete(id)
+                        snacks.show(deletedMsg, undo) { Graph.scope.launch { bringBack() } }
                     }
                 }) { Text(stringResource(R.string.delete)) }
             },
@@ -361,7 +420,7 @@ private fun PlateHeader(photo: String?, drawing: PlateDrawing, title: String, id
         RecipePlate(
             photo, drawing,
             Modifier.size(170.dp).travels(id, LocalNavAnimatedContentScope.current)
-                .then(if (onPhoto != null) Modifier.clip(CircleShape).clickable(onClickLabel = see, role = Role.Image, onClick = onPhoto) else Modifier),
+                .then(if (onPhoto != null) Modifier.clip(CircleShape).clickable(onClickLabel = see, role = Role.Image, onClick = onPhoto).semantics { contentDescription = see } else Modifier),
         )
     }
     val words: @Composable (Modifier) -> Unit = { m ->
@@ -437,7 +496,7 @@ private fun Rating(rating: Int, onRate: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.rating), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         (1..5).forEach { star ->
-            IconButton(onClick = { onRate(if (rating == star) 0 else star) }, modifier = Modifier.size(44.dp)) {
+            IconButton(onClick = { onRate(if (rating == star) 0 else star) }, modifier = Modifier.size(48.dp)) {
                 Icon(if (star <= rating) Icons.Rounded.Star else Icons.Rounded.StarBorder, stringResource(R.string.stars_of_five, star), tint = MaterialTheme.colorScheme.primary)
             }
         }
@@ -494,7 +553,7 @@ private fun IngredientsList(items: List<IngredientData>, originals: List<Ingredi
             Row(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).semantics { toggleableState = if (done) ToggleableState.On else ToggleableState.Off }
                     .combinedClickable(role = Role.Checkbox, onClick = { haptic(); if (done) crossed.remove(i) else crossed.add(i) }, onLongClickLabel = stringResource(R.string.i_have_title, ing.name), onLongClick = { onHave(originals[i]) })
-                    .heightIn(min = 40.dp).padding(vertical = 7.dp),
+                    .heightIn(min = 48.dp).padding(vertical = 11.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 CheckCircle(done)

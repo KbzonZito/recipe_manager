@@ -90,7 +90,7 @@ internal fun doughStepText(step: DoughStep, p: DoughParams, r: DoughResult): Str
         DoughStepKind.KNEAD -> if (step.lines.isEmpty()) stringResource(R.string.step_knead) else stringResource(R.string.step_knead_with, names)
         DoughStepKind.REST -> stringResource(R.string.step_rest, time)
         DoughStepKind.DIVIDE -> if (r.pieces > 1) stringResource(R.string.step_divide, r.pieces, weighed(r.pieceWeight)) else stringResource(R.string.step_shape)
-        DoughStepKind.COLD -> stringResource(R.string.step_cold, time) + if (p.style.coldRested) " " + stringResource(R.string.step_cold_note) else ""
+        DoughStepKind.COLD -> stringResource(R.string.step_cold, time) + if (p.style.coldRested && p.coldHours >= 48) " " + stringResource(R.string.step_cold_note) else ""
         DoughStepKind.TEMPER -> stringResource(R.string.step_temper, time)
         DoughStepKind.FINAL_REST -> stringResource(R.string.step_final_rest, time)
     }

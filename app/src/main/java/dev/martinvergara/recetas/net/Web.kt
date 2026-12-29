@@ -1,11 +1,12 @@
 package dev.martinvergara.recetas.net
 
+import dev.martinvergara.recetas.core.importer.PageBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Downloads for the importer: a page's HTML and its images. Nothing else uses the network. */
+/** Downloads for the importer: a page's HTML and its images. */
 object Web {
     // A regular browser user agent: many recipe sites serve their structured data only to browsers.
     // Sites that block automatic downloads anyway fall back to "paste the text".
@@ -15,8 +16,7 @@ object Web {
     class HttpError(val code: Int) : Exception("HTTP $code")
 
     suspend fun text(url: String): String = withContext(Dispatchers.IO) {
-        val bytes = bytes(url, maxBytes = 6 * 1024 * 1024)
-        String(bytes, Charsets.UTF_8)
+        PageBytes.decode(bytes(url, maxBytes = 6 * 1024 * 1024))
     }
 
     suspend fun bytes(url: String, maxBytes: Int = 10 * 1024 * 1024): ByteArray = withContext(Dispatchers.IO) {
@@ -47,6 +47,9 @@ object Web {
         }
     }
 
+    /** Every different link in a text. */
+    fun urls(text: String): List<String> = Regex("""https?://\S+""").findAll(text).map { it.value.trimEnd('.', ',', ')', '"', '\'') }.distinct().toList()
+
     /** The first http(s) link in a shared text ("Mira esta receta https://…"). */
-    fun firstUrl(text: String): String? = Regex("""https?://\S+""").find(text)?.value?.trimEnd('.', ',', ')', '"', '\'')
+    fun firstUrl(text: String): String? = urls(text).firstOrNull()
 }

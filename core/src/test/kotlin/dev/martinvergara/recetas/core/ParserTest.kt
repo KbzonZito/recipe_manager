@@ -137,4 +137,19 @@ class ParserTest {
         assertEquals("azúcar", p("- 100 g azúcar").name)
         assertEquals(100.0, p("• 100 g azúcar").amount!!, 0.001)
     }
+
+    /** Lines as real sites write them. */
+    @Test fun linesFromRealSites() {
+        fun p(line: String) = IngredientParser.parse(line)
+        p("180 g / 6 oz fettuccine").let { assertEquals(180.0, it.amount!!, 0.0); assertEquals("fettuccine", it.name) }
+        p("1 cup / 250 ml tomato passata ((Note 2))").let { assertEquals(250.0, it.amount!!, 0.0); assertEquals("tomato passata", it.name); assertEquals("Note 2", it.note) }
+        p("150 - 180 g / 5 - 6 oz prawns (, peeled)").let { assertEquals(180.0, it.amountMax!!, 0.0); assertEquals("prawns", it.name); assertEquals("peeled", it.note) }
+        p("2 anchovies (, whole (or 1/2 tsp paste))").let { assertEquals("anchovies", it.name); assertEquals("whole (or 1/2 tsp paste)", it.note) }
+        p("2 x 400g cans chopped tomatoes").let { assertEquals(2.0, it.amount!!, 0.0); assertEquals("400g cans chopped tomatoes", it.name) }
+        p("8count Mandarina").let { assertEquals(8.0, it.amount!!, 0.0); assertEquals("Mandarina", it.name) }
+        p("8 cucharadas soperas de aceite de oliva").let { assertEquals(120.0, it.amount!!, 0.0); assertEquals("aceite de oliva", it.name) }
+        p("1 cucharada postre de perejil fresco").let { assertEquals(10.0, it.amount!!, 0.0); assertEquals("perejil fresco", it.name) }
+        p("1 tsp+ chilli flakes").let { assertEquals("chilli flakes", it.name) }
+        p("2 cucharadas de café").let { assertEquals("café", it.name) }
+    }
 }

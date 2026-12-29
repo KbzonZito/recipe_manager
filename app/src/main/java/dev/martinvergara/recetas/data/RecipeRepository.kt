@@ -1,6 +1,7 @@
 package dev.martinvergara.recetas.data
 
 import dev.martinvergara.recetas.core.model.IngredientData
+import dev.martinvergara.recetas.core.importer.ImportResult
 import dev.martinvergara.recetas.core.model.RecipeData
 import dev.martinvergara.recetas.core.model.StepData
 import dev.martinvergara.recetas.core.parse.IngredientLine
@@ -10,6 +11,8 @@ import dev.martinvergara.recetas.core.units.MetricUnit
 import dev.martinvergara.recetas.core.units.VolumeSystem
 import dev.martinvergara.recetas.core.units.normalize
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.combine
 
 /** What a list shows of a recipe. */
@@ -21,6 +24,27 @@ data class RecipeCard(
     val ingredientKeys: List<String>,
     val ingredientNames: List<String>,
 )
+
+/** A recipe that was read but not reviewed yet. */
+@Serializable
+data class ReadRecipe(
+    val recipe: RecipeData,
+    val photos: List<String> = emptyList(),
+    val converted: Int = 0,
+    val approximate: List<String> = emptyList(),
+    /** Lines that could not be read well. */
+    val doubts: List<String> = emptyList(),
+) {
+    constructor(r: ImportResult, photos: List<String> = emptyList(), doubts: List<String> = emptyList()) :
+        this(r.recipe, photos, r.convertedLines.size, r.approximateLines, doubts)
+
+    fun encode(): String = json.encodeToString(this)
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+        fun decode(s: String): ReadRecipe? = if (s.isBlank()) null else runCatching { json.decodeFromString<ReadRecipe>(s) }.getOrNull()
+    }
+}
 
 /** A recipe being edited: ingredients and steps as text, one per line. */
 data class RecipeDraft(
@@ -40,6 +64,8 @@ data class RecipeDraft(
     val photos: List<String> = emptyList(),
     val tags: List<String> = emptyList(),
     val doughFormulaId: Long? = null,
+    val parentId: Long? = null,
+    val untested: Boolean = false,
     val rating: Int = 0,
     val favorite: Boolean = false,
     val cookCount: Int = 0,
@@ -126,6 +152,8 @@ class RecipeRepository(private val db: AppDatabase, private val photos: PhotoSto
             cookCount = draft.cookCount,
             lastCookedAt = draft.lastCookedAt,
             doughFormulaId = draft.doughFormulaId,
+            parentId = draft.parentId,
+            untested = draft.untested,
             createdAt = draft.createdAt,
             updatedAt = System.currentTimeMillis(),
         )
@@ -147,17 +175,56 @@ class RecipeRepository(private val db: AppDatabase, private val photos: PhotoSto
         searchBody(full.recipe, full.ingredients.map { it.name }, full.steps.map { it.text }, full.tags),
     )
 
-    /** Deletes the rows; photo files are kept until [purgeOrphanPhotos] so undo can bring them back. */
-    suspend fun delete(id: Long) = dao.deleteWithIndex(id)
+    /**
+     * Deletes the rows; photo files are kept until [purgeOrphanPhotos]. The result brings everything
+     * back: the recipe, its versions, its collections and its days in the week.
+     */
+    suspend fun delete(id: Long): suspend () -> Unit {
+        val full = get(id)
+        val versions = dao.versionIds(id)
+        val members = db.plan().members().filter { it.recipeId == id }
+        val days = db.plan().plan().filter { it.recipeId == id }
+        dao.deleteWithIndex(id)
+        return {
+            if (full != null) {
+                restore(full)
+                dao.setParent(versions, id)
+                val alive = db.plan().collections().map { it.id }.toSet()
+                db.plan().addMembers(members.filter { it.collectionId in alive })
+                db.plan().addToPlan(days)
+            }
+        }
+    }
+
+    /** A copy to change freely, tied to the original. */
+    suspend fun versionOf(id: Long, title: String, spanish: Boolean, decimal: Char): RecipeDraft? = get(id)?.let { full ->
+        toDraft(full, spanish, decimal).copy(
+            id = 0, title = title, parentId = full.recipe.parentId ?: id, rating = 0, favorite = false, cookCount = 0, lastCookedAt = null,
+            photos = full.photos.mapNotNull { photos.copy(it.fileName) }, createdAt = System.currentTimeMillis(),
+        )
+    }
+
+    fun versions(recipe: RecipeEntity): Flow<List<RecipeName>> = dao.observeVersions(recipe.id, recipe.parentId ?: recipe.id)
 
     suspend fun purgeOrphanPhotos() {
-        val used = dao.allPhotoFiles().toSet()
-        photos.allFiles().filter { it !in used }.forEach { photos.delete(it) }
+        // Drafts waiting for review have photos too
+        val waiting = db.inbox().all().flatMap { ReadRecipe.decode(it.draft)?.photos.orEmpty() }
+        val used = (dao.allPhotoFiles() + db.diary().photos() + waiting).toSet()
+        // Something shared may be saving its photo right now
+        val old = System.currentTimeMillis() - 60 * 60 * 1000
+        photos.allFiles().filter { it !in used && photos.file(it).lastModified() < old }.forEach { photos.delete(it) }
     }
 
     suspend fun setFavorite(id: Long, favorite: Boolean) = dao.setFavorite(id, favorite)
     suspend fun setRating(id: Long, rating: Int) = dao.setRating(id, rating)
-    suspend fun markCooked(id: Long) = dao.markCooked(id, System.currentTimeMillis())
+
+    /** Counts it and writes it in the diary; returns the entry, to add a note or a photo. */
+    suspend fun markCooked(id: Long, at: Long = System.currentTimeMillis()): DiaryEntity? {
+        val r = dao.get(id) ?: return null
+        dao.markCooked(id, at)
+        val entry = DiaryEntity(recipeId = id, title = r.title, cookedAt = at)
+        return entry.copy(id = db.diary().upsert(entry))
+    }
 
     fun toDraft(full: FullRecipe, spanish: Boolean, decimal: Char): RecipeDraft {
         val r = full.recipe
@@ -168,7 +235,7 @@ class RecipeRepository(private val db: AppDatabase, private val photos: PhotoSto
             restMinutes = r.restMinutes?.toString().orEmpty(), sourceUrl = r.sourceUrl, sourceName = r.sourceName,
             notes = r.notes, ingredientsText = ingredientsText(full.ingredients.map { it.toData() }, spanish, decimal),
             stepsText = stepsText(full.steps.map { StepData(it.text, it.section) }), photos = full.photos.map { it.fileName },
-            tags = full.tags, doughFormulaId = r.doughFormulaId, rating = r.rating, favorite = r.favorite,
+            tags = full.tags, doughFormulaId = r.doughFormulaId, parentId = r.parentId, untested = r.untested, rating = r.rating, favorite = r.favorite,
             cookCount = r.cookCount, lastCookedAt = r.lastCookedAt, createdAt = r.createdAt,
         )
     }
@@ -244,4 +311,12 @@ fun IngredientEntity.toData() = IngredientData(
     amount = amount,
     unit = runCatching { MetricUnit.valueOf(unit) }.getOrDefault(MetricUnit.TO_TASTE),
     name = name, note = note, amountMax = amountMax, section = section, original = original, converted = converted,
+)
+
+/** The recipe as plain data, for files. */
+fun FullRecipe.toData() = RecipeData(
+    title = recipe.title, description = recipe.description, servings = recipe.servings, yieldText = recipe.yieldText,
+    prepMinutes = recipe.prepMinutes, cookMinutes = recipe.cookMinutes, restMinutes = recipe.restMinutes,
+    sourceUrl = recipe.sourceUrl, sourceName = recipe.sourceName, ingredients = ingredients.map { it.toData() },
+    steps = steps.map { StepData(it.text, it.section) }, tags = tags, notes = recipe.notes,
 )
