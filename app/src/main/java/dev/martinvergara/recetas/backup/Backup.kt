@@ -9,7 +9,12 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import dev.martinvergara.recetas.Graph
+import dev.martinvergara.recetas.data.CollectionEntity
+import dev.martinvergara.recetas.data.CollectionRecipe
+import dev.martinvergara.recetas.data.DiaryEntity
 import dev.martinvergara.recetas.data.DoughBakeEntity
+import dev.martinvergara.recetas.data.PantryEntity
+import dev.martinvergara.recetas.data.PlanEntity
 import dev.martinvergara.recetas.data.DoughFormulaEntity
 import dev.martinvergara.recetas.data.FullRecipe
 import dev.martinvergara.recetas.data.IngredientEntity
@@ -51,6 +56,8 @@ object Backup {
         val createdAt: Long = 0, val updatedAt: Long = 0, val doughFormula: String? = null,
         val ingredients: List<BIngredient> = emptyList(), val steps: List<BStep> = emptyList(),
         val photos: List<String> = emptyList(), val tags: List<String> = emptyList(),
+        /** Creation time of the recipe this is a version of. */
+        val parent: Long? = null, val untested: Boolean = false,
     )
 
     @Serializable
@@ -73,6 +80,20 @@ object Backup {
 
     @Serializable
     data class BShopping(val name: String, val amount: Double?, val unit: String, val aisle: String, val checked: Boolean, val recipes: String)
+
+    /** Recipes are named by their creation time, which is also how repeated ones are recognized. */
+    @Serializable
+    data class BDiary(val recipe: Long?, val title: String, val notes: String, val rating: Int, val photo: String?, val cookedAt: Long)
+
+    @Serializable
+    data class BCollection(val name: String, val recipes: List<Long>)
+
+    @Serializable
+    data class BPlanned(val day: Long, val recipe: Long, val factor: Double = 1.0)
+
+    /** Since 0.4; older apps skip the file. */
+    @Serializable
+    data class BKitchen(val diary: List<BDiary> = emptyList(), val collections: List<BCollection> = emptyList(), val week: List<BPlanned> = emptyList(), val pantry: List<String> = emptyList())
 
     data class Summary(val recipes: Int, val formulas: Int, val skipped: Int)
 
@@ -102,6 +123,15 @@ object Backup {
         val formulas = db.dough().formulas()
         val formulaName = formulas.associate { it.id to it.name }
         val recipes = db.recipes().all().mapNotNull { repo.get(it.id) }
+        val created = recipes.associate { it.recipe.id to it.recipe.createdAt }
+        val diary = db.diary().all()
+        val members = db.plan().members()
+        val kitchen = BKitchen(
+            diary.map { BDiary(it.recipeId?.let(created::get), it.title, it.notes, it.rating, it.photo, it.cookedAt) },
+            db.plan().collections().map { c -> BCollection(c.name, members.filter { it.collectionId == c.id }.mapNotNull { created[it.recipeId] }) },
+            db.plan().plan().mapNotNull { p -> created[p.recipeId]?.let { BPlanned(p.day, it, p.factor) } },
+            db.plan().pantry().map { it.name },
+        )
         val bRecipes = recipes.map { f ->
             val r = f.recipe
             BRecipe(
@@ -109,7 +139,7 @@ object Backup {
                 r.sourceName, r.notes, r.rating, r.favorite, r.cookCount, r.lastCookedAt, r.createdAt, r.updatedAt,
                 r.doughFormulaId?.let { formulaName[it] },
                 f.ingredients.map { BIngredient(it.amount, it.unit, it.name, it.note, it.amountMax, it.section, it.original, it.converted) },
-                f.steps.map { BStep(it.text, it.section) }, f.photos.map { it.fileName }, f.tags,
+                f.steps.map { BStep(it.text, it.section) }, f.photos.map { it.fileName }, f.tags, r.parentId?.let { created[it] }, r.untested,
             )
         }
         val doughs = BDoughs(
@@ -127,9 +157,10 @@ object Backup {
             put("recipes.json", json.encodeToString(bRecipes).toByteArray())
             put("doughs.json", json.encodeToString(doughs).toByteArray())
             put("shopping.json", json.encodeToString(shopping).toByteArray())
-            recipes.flatMap { it.photos }.forEach { p ->
-                val file = Graph.photos.file(p.fileName)
-                if (file.exists()) put("images/${p.fileName}", file.readBytes())
+            put("kitchen.json", json.encodeToString(kitchen).toByteArray())
+            (recipes.flatMap { f -> f.photos.map { it.fileName } } + diary.mapNotNull { it.photo }).distinct().forEach { name ->
+                val file = Graph.photos.file(name)
+                if (file.exists()) put("images/$name", file.readBytes())
             }
         }
         return bRecipes.size
@@ -177,7 +208,7 @@ object Backup {
                     RecipeEntity(
                         0, b.title, b.description, b.servings, b.yieldText, b.prepMinutes, b.cookMinutes, b.restMinutes,
                         b.sourceUrl, b.sourceName, b.notes, b.rating, b.favorite, b.cookCount, b.lastCookedAt,
-                        b.doughFormula?.let { formulaIds[it] }, b.createdAt, b.updatedAt,
+                        b.doughFormula?.let { formulaIds[it] }, null, b.untested, b.createdAt, b.updatedAt,
                     ),
                     b.ingredients.map { IngredientEntity(0, 0, 0, it.section, it.amount, it.amountMax, it.unit, it.name, it.note, it.original, it.converted) },
                     b.steps.map { StepEntity(0, 0, 0, it.section, it.text) },
@@ -187,6 +218,34 @@ object Backup {
                 keepId = false,
             )
             added++
+        }
+
+        val ids = db.recipes().all().associate { it.createdAt to it.id }
+        recipes.forEach { b ->
+            val parent = b.parent?.let { ids[it] } ?: return@forEach
+            if ((b.title to b.createdAt) !in present) ids[b.createdAt]?.let { db.recipes().setParent(listOf(it), parent) }
+        }
+        val kitchen = files["kitchen.json"]?.let { json.decodeFromString<BKitchen>(String(it)) }
+        if (kitchen != null) {
+            val known = db.diary().all().map { it.cookedAt to it.title }.toSet()
+            kitchen.diary.filter { (it.cookedAt to it.title) !in known }.forEach { d ->
+                val photo = d.photo?.let { name -> files["images/$name"]?.let { Graph.photos.importRaw(name, it) } }
+                db.diary().upsert(DiaryEntity(0, d.recipe?.let { ids[it] }, d.title, d.notes, d.rating, photo, d.cookedAt))
+            }
+            kitchen.collections.forEach { c ->
+                db.plan().addCollection(CollectionEntity(name = c.name))
+                val id = db.plan().collections().first { it.name == c.name }.id
+                db.plan().addMembers(c.recipes.mapNotNull { r -> ids[r]?.let { CollectionRecipe(id, it) } })
+            }
+            val planned = db.plan().plan().map { it.day to it.recipeId }.toSet()
+            db.plan().addToPlan(kitchen.week.mapNotNull { w -> ids[w.recipe]?.let { PlanEntity(0, w.day, it, w.factor) } }.filter { (it.day to it.recipeId) !in planned })
+            db.plan().addToPantry(kitchen.pantry.map { PantryEntity(it) })
+        } else {
+            // A backup from before the diary: the last time each recipe was cooked is its first page
+            recipes.forEach { b ->
+                val at = b.lastCookedAt ?: return@forEach
+                if ((b.title to b.createdAt) !in present) db.diary().upsert(DiaryEntity(recipeId = ids[b.createdAt], title = b.title, cookedAt = at))
+            }
         }
 
         val shopping = files["shopping.json"]?.let { json.decodeFromString<List<BShopping>>(String(it)) }.orEmpty()

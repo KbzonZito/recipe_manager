@@ -1,5 +1,6 @@
 package dev.martinvergara.recetas.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -65,6 +66,9 @@ fun MainScreen(
     val onTab: (Tab) -> Unit = { tabState.intValue = it.ordinal }
     val haptic = rememberHaptic()
     val hideStaples = LocalAppSettings.current.hideStaples
+    val hidden = LocalAppSettings.current.hiddenTabs
+    // A tab that left the bar opens from Tools, so back returns there
+    BackHandler(tab in hidden) { onTab(Tab.Tools) }
     val shoppingCount by remember { Graph.db.shopping().observe() }.collectAsStateWithLifecycle(emptyList())
     val timers by remember { Graph.db.timers().observe() }.collectAsStateWithLifecycle(emptyList())
     val pending = shoppingCount.count { !it.checked && !(hideStaples && Shopping.isStaple(it.name)) }
@@ -95,8 +99,8 @@ fun MainScreen(
             containerColor = Color.Transparent,
             modifier = if (tab != Tab.Tools) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier.enamelTop(),
         ) {
-            Tab.entries.forEach { t ->
-                val selected = t == tab
+            Tab.entries.filter { it !in hidden }.forEach { t ->
+                val selected = t == if (tab in hidden) Tab.Tools else tab
                 NavigationBarItem(
                     selected = selected,
                     onClick = { haptic(); onTab(t) },

@@ -1,14 +1,9 @@
 package dev.martinvergara.recetas.ui.dough
 
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
-import android.content.Intent
-import android.text.format.DateFormat
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +26,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Save
@@ -40,24 +33,17 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.TaskAlt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -70,22 +56,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.martinvergara.recetas.Graph
 import dev.martinvergara.recetas.R
 import dev.martinvergara.recetas.core.dough.DoughCalculator
 import dev.martinvergara.recetas.core.dough.DoughParams
@@ -94,25 +73,18 @@ import dev.martinvergara.recetas.core.dough.DoughStyle
 import dev.martinvergara.recetas.core.dough.FatType
 import dev.martinvergara.recetas.core.dough.FlourPart
 import dev.martinvergara.recetas.core.dough.Line
-import dev.martinvergara.recetas.core.dough.LineKind
 import dev.martinvergara.recetas.core.dough.LiquidType
 import dev.martinvergara.recetas.core.dough.PrefermentType
 import dev.martinvergara.recetas.core.dough.Schedule
 import dev.martinvergara.recetas.core.dough.SizeMode
-import dev.martinvergara.recetas.core.dough.StageKind
 import dev.martinvergara.recetas.core.dough.YeastType
 import dev.martinvergara.recetas.core.parse.IngredientParser
-import dev.martinvergara.recetas.data.DoughBakeEntity
-import dev.martinvergara.recetas.data.DoughFormulaEntity
-import dev.martinvergara.recetas.timers.Timers
-import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.components.AnimatedNumber
-import dev.martinvergara.recetas.ui.components.EmptyState
 import dev.martinvergara.recetas.ui.components.EnamelPanel
 import dev.martinvergara.recetas.ui.components.PanelOverlap
 import dev.martinvergara.recetas.settings.LocalAppSettings
-import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.components.SectionCard
+import dev.martinvergara.recetas.core.dough.withYeast
 import dev.martinvergara.recetas.ui.components.ValueSlider
 import dev.martinvergara.recetas.ui.components.decimalSeparator
 import dev.martinvergara.recetas.ui.components.fatName
@@ -120,12 +92,9 @@ import dev.martinvergara.recetas.ui.components.grams
 import dev.martinvergara.recetas.ui.components.liquidName
 import dev.martinvergara.recetas.ui.components.number
 import dev.martinvergara.recetas.ui.components.rememberHaptic
-import dev.martinvergara.recetas.ui.components.rememberWithNotifications
 import dev.martinvergara.recetas.ui.components.styleName
 import dev.martinvergara.recetas.ui.components.yeastName
 import dev.martinvergara.recetas.ui.recipes.FlowChips
-import kotlinx.coroutines.launch
-import java.util.Calendar
 
 /** The full calculator: every control of the dough, for those who want them. Off by default. */
 @Composable
@@ -228,7 +197,7 @@ private fun QuantityCard(p: DoughParams, result: DoughResult, set: ((DoughParams
         if (p.sizeMode == SizeMode.ROUND || p.sizeMode == SizeMode.RECTANGLE) {
             ValueSlider(
                 stringResource(R.string.thickness), p.thickness, 0.15..0.9, 0.01,
-                "${number(p.thickness, 2)} g/cm²", { v -> set { it.copy(thickness = v) } },
+                "${number(p.thickness, 3)} g/cm²", { v -> set { it.copy(thickness = v) } }, fine = 0.01,
             )
             Text(stringResource(R.string.thickness_hint, grams(result.pieceWeight)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -350,16 +319,16 @@ private fun FlourBlend(p: DoughParams, set: ((DoughParams) -> DoughParams) -> Un
 @Composable
 private fun YeastCard(p: DoughParams, r: DoughResult, set: ((DoughParams) -> DoughParams) -> Unit) {
     SectionCard(stringResource(R.string.yeast_fermentation), icon = Icons.Rounded.Science) {
-        FlowChips(YeastType.entries) { y -> FilterChip(selected = p.yeastType == y, onClick = { set { it.copy(yeastType = y) } }, label = { Text(yeastName(y)) }) }
+        FlowChips(YeastType.entries) { y -> FilterChip(selected = p.yeastType == y, onClick = { set { it.withYeast(y) } }, label = { Text(yeastName(y)) }) }
         if (p.yeastType == YeastType.SOURDOUGH) {
             Text(stringResource(R.string.sourdough_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.toggleable(p.autoYeast, role = Role.Switch) { on -> set { it.copy(autoYeast = on, yeastPercent = if (!on) DoughCalculator.yeastPercent(it) else it.yeastPercent) } }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.auto_yeast), style = MaterialTheme.typography.bodyLarge)
                     Text(stringResource(R.string.auto_yeast_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(p.autoYeast, { on -> set { it.copy(autoYeast = on, yeastPercent = if (!on) DoughCalculator.yeastPercent(it) else it.yeastPercent) } })
+                Switch(p.autoYeast, null)
             }
             if (!p.autoYeast) {
                 NumberInput(stringResource(R.string.yeast_percent), p.yeastPercent, "%", Modifier.fillMaxWidth(), decimals = 3) { v -> set { it.copy(yeastPercent = v) } }
@@ -370,7 +339,7 @@ private fun YeastCard(p: DoughParams, r: DoughResult, set: ((DoughParams) -> Dou
                         AnimatedNumber("${number(r.yeastPercent, 3)} %", style = MaterialTheme.typography.titleMedium)
                     }
                 }
-                ValueSlider(stringResource(R.string.yeast_factor), p.yeastFactor, 0.5..2.0, 0.05, "× ${number(p.yeastFactor, 2)}", { v -> set { it.copy(yeastFactor = v) } })
+                ValueSlider(stringResource(R.string.yeast_factor), p.yeastFactor, 0.5..2.0, 0.05, "× ${number(p.yeastFactor, 2)}", { v -> set { it.copy(yeastFactor = v) } }, fine = 0.01)
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(Icons.Rounded.Info, null, Modifier.size(16.dp).padding(top = 2.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(6.dp))

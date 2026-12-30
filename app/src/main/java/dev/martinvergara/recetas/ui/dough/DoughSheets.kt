@@ -2,74 +2,44 @@ package dev.martinvergara.recetas.ui.dough
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.Intent
 import android.text.format.DateFormat
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Grain
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material.icons.rounded.TaskAlt
-import androidx.compose.material.icons.rounded.Thermostat
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +53,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.recetas.Graph
@@ -91,43 +60,36 @@ import dev.martinvergara.recetas.R
 import dev.martinvergara.recetas.core.dough.DoughCalculator
 import dev.martinvergara.recetas.core.dough.DoughParams
 import dev.martinvergara.recetas.core.dough.DoughResult
-import dev.martinvergara.recetas.core.dough.DoughStyle
-import dev.martinvergara.recetas.core.dough.FatType
-import dev.martinvergara.recetas.core.dough.FlourPart
 import dev.martinvergara.recetas.core.dough.Line
 import dev.martinvergara.recetas.core.dough.LineKind
 import dev.martinvergara.recetas.core.dough.LiquidType
 import dev.martinvergara.recetas.core.dough.PrefermentType
 import dev.martinvergara.recetas.core.dough.Schedule
-import dev.martinvergara.recetas.core.dough.SizeMode
 import dev.martinvergara.recetas.core.dough.StageKind
 import dev.martinvergara.recetas.core.dough.YeastType
-import dev.martinvergara.recetas.core.parse.IngredientParser
+import dev.martinvergara.recetas.core.dough.daysCold
+import dev.martinvergara.recetas.core.dough.readyIn
 import dev.martinvergara.recetas.data.DoughBakeEntity
 import dev.martinvergara.recetas.data.DoughFormulaEntity
 import dev.martinvergara.recetas.timers.Timers
-import dev.martinvergara.recetas.ui.Navigator
-import dev.martinvergara.recetas.ui.components.AnimatedNumber
 import dev.martinvergara.recetas.ui.components.EmptyState
 import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.components.PillChoice
-import dev.martinvergara.recetas.ui.components.SectionCard
-import dev.martinvergara.recetas.ui.components.ValueSlider
 import dev.martinvergara.recetas.ui.components.clearRows
-import dev.martinvergara.recetas.ui.components.decimalSeparator
 import dev.martinvergara.recetas.ui.components.fatName
 import dev.martinvergara.recetas.ui.components.grams
 import dev.martinvergara.recetas.ui.components.liquidName
 import dev.martinvergara.recetas.ui.components.number
-import dev.martinvergara.recetas.ui.components.rememberHaptic
 import dev.martinvergara.recetas.ui.components.rememberWithNotifications
 import dev.martinvergara.recetas.ui.components.styleName
 import dev.martinvergara.recetas.ui.components.yeastName
-import dev.martinvergara.recetas.ui.recipes.FlowChips
 import java.util.Calendar
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.add
 
-enum class DoughOverlay { Type, Adjust, More, When, Save, LogBake, Formulas, Bakes }
+enum class DoughOverlay { Type, Adjust, More, When, Save, LogBake, Formulas, Bakes, Help }
 
 /** Which sheet or dialog of the dough screen is open. */
 class DoughOverlays { var open by mutableStateOf<DoughOverlay?>(null) }
@@ -141,7 +103,7 @@ internal fun lineName(line: Line, p: DoughParams): String = when (line.kind) {
         p.style.coldRested -> stringResource(R.string.bread_flour)
         else -> stringResource(R.string.flour)
     }
-    LineKind.LIQUID -> if (p.style.coldRested && p.liquid == LiquidType.WATER) stringResource(R.string.cold_water) else liquidName(p.liquid)
+    LineKind.LIQUID -> if (p.style.coldRested && p.coldHours > 0 && p.liquid == LiquidType.WATER) stringResource(R.string.cold_water) else liquidName(p.liquid)
     LineKind.SALT -> stringResource(R.string.salt)
     LineKind.FAT -> fatName(p.fatType)
     LineKind.SUGAR -> stringResource(R.string.sugar)
@@ -157,10 +119,16 @@ internal fun weighed(g: Double): String = "${number(DoughCalculator.rounded(g))}
 @Composable
 internal fun rememberDoughShare(p: DoughParams, r: DoughResult): () -> Unit {
     val context = LocalContext.current
+    val text = doughText(p, r)
+    return { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
+}
+
+/** The formula as text: what it makes and each ingredient with its percentage. */
+@Composable
+internal fun doughText(p: DoughParams, r: DoughResult): String {
     val header = "${DoughSession.formulaName.ifBlank { styleName(p.style) }}: ${r.pieces} × ${weighed(r.pieceWeight)}"
     val lines = r.totals.map { "• ${weighed(it.grams)} ${lineName(it, p)} (${number(it.percent ?: 0.0, 2)} %)" }
-    val text = (listOf(header, "") + lines).joinToString("\n")
-    return { context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
+    return (listOf(header, "") + lines).joinToString("\n")
 }
 
 /** Dialogs and sheets both modes share. */
@@ -189,6 +157,7 @@ internal fun DoughOverlaysHost(p: DoughParams, overlays: DoughOverlays) {
         }
         DoughOverlay.Formulas -> FormulasSheet(close)
         DoughOverlay.Bakes -> BakesSheet(close)
+        DoughOverlay.Help -> DoughAdviceSheet(doughText(p, remember(p) { DoughCalculator.calculate(p) }) + "\n" + stringResource(R.string.bake_summary, number(p.hydration), number(p.roomHours), number(p.coldHours)), close)
         else -> {}
     }
 }
@@ -203,7 +172,7 @@ internal fun DoughSchedule(p: DoughParams) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snacks = LocalSnacks.current
-    var bakeAt by rememberSaveable { mutableLongStateOf(defaultBakeTime(p)) }
+    var bakeAt by rememberSaveable { mutableLongStateOf(defaultBakeTime(p, days = if (p.style.coldRested && p.coldHours == 0.0) 0 else 1)) }
     val stages = remember(p, bakeAt) { Schedule.plan(p, bakeAt) }
     val stageLabels = StageKind.entries.associateWith { stageName(it, p) }
     val createdMsg = stringResource(R.string.reminders_created)
@@ -234,16 +203,18 @@ internal fun DoughSchedule(p: DoughParams) {
         }
         if (p.style.coldRested) {
             Text(stringResource(R.string.days_in_fridge), style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (2..4).forEach { d ->
-                    PillChoice(pluralStringResource(R.plurals.days_n, d, d), p.coldHours == d * 24.0, Modifier.weight(1f)) {
-                        val longer = p.copy(coldHours = d * 24.0)
-                        DoughSession.update(longer)
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                (0..4).forEach { d ->
+                    PillChoice(if (d == 0) stringResource(R.string.same_day) else pluralStringResource(R.plurals.days_n, d, d), p.coldHours == d * 24.0) {
+                        val other = p.readyIn(d)
+                        val untouched = bakeAt == defaultBakeTime(p, days = if (p.coldHours == 0.0) 0 else 1)
+                        DoughSession.update(other)
                         // More days in the fridge than there are left: bake later instead of starting in the past
-                        if (Schedule.plan(longer, bakeAt).any { it.atMillis < System.currentTimeMillis() }) bakeAt = defaultBakeTime(longer)
+                        if (untouched || Schedule.plan(other, bakeAt).any { it.atMillis < System.currentTimeMillis() }) bakeAt = defaultBakeTime(other, days = if (d == 0) 0 else 1)
                     }
                 }
             }
+            if (p.daysCold < 2) Text(stringResource(R.string.sooner_estimate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         stages.forEach { stage ->
             val past = stage.atMillis < System.currentTimeMillis()
@@ -257,7 +228,7 @@ internal fun DoughSchedule(p: DoughParams) {
             }
         }
         if (stages.any { it.atMillis < System.currentTimeMillis() }) {
-            Text(if (p.style.coldRested) stringResource(R.string.dough_past, formatWhen(context, defaultBakeTime(p.copy(coldHours = 48.0), days = 0))) else stringResource(R.string.schedule_past), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(if (p.style.coldRested) stringResource(R.string.dough_past, formatWhen(context, defaultBakeTime(p.readyIn(0), days = 0))) else stringResource(R.string.schedule_past), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
         FilledTonalButton(onClick = remind, enabled = stages.any { it.atMillis > System.currentTimeMillis() }) {
             Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(18.dp))

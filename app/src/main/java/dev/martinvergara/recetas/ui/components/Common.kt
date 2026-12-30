@@ -1,5 +1,29 @@
 package dev.martinvergara.recetas.ui.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
+import dev.martinvergara.recetas.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -131,7 +155,10 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, icon: ImageVector?
     }
 }
 
-/** A labelled slider with its value; values snap to [step]. */
+/**
+ * A labelled slider: dragging moves by [step], the − and + at its sides by [fine], and tapping the
+ * number types it.
+ */
 @Composable
 fun ValueSlider(
     label: String,
@@ -141,14 +168,80 @@ fun ValueSlider(
     valueText: String,
     onChange: (Double) -> Unit,
     modifier: Modifier = Modifier,
+    fine: Double = 0.1,
 ) {
+    var typing by remember { mutableStateOf(false) }
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            AnimatedNumber(valueText, style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.type_value)) { typing = true }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                AnimatedNumber(valueText, style = MaterialTheme.typography.titleMedium)
+            }
         }
-        EnamelSlider(value, range, step, onChange)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NudgeButton(Icons.Rounded.Remove, "${stringResource(R.string.less)}: $label") { onChange(nudge(value, -fine, range)) }
+            EnamelSlider(value, range, step, onChange, Modifier.weight(1f))
+            NudgeButton(Icons.Rounded.Add, "${stringResource(R.string.more_amount)}: $label") { onChange(nudge(value, fine, range)) }
+        }
     }
+    if (typing) TypeValueDialog(label, value, range, { typing = false }) { typing = false; onChange(it) }
+}
+
+/** [value] moved by [by], without the dust of adding decimals. */
+fun nudge(value: Double, by: Double, range: ClosedFloatingPointRange<Double>): Double =
+    (Math.round((value + by) * 1000) / 1000.0).coerceIn(range)
+
+/** A round button that keeps going, faster and faster, while it is held. */
+@Composable
+fun NudgeButton(icon: ImageVector, label: String, size: Dp = 48.dp, onStep: () -> Unit) {
+    val haptic = rememberHaptic()
+    val step by rememberUpdatedState(onStep)
+    val source = remember { MutableInteractionSource() }
+    var repeated by remember { mutableStateOf(false) }
+    LaunchedEffect(source) {
+        source.interactions.collectLatest { press ->
+            if (press !is PressInteraction.Press) return@collectLatest
+            repeated = false
+            delay(400)
+            repeated = true
+            var pause = 110L
+            while (true) {
+                haptic(); step()
+                delay(pause)
+                pause = (pause * 9 / 10).coerceAtLeast(25)
+            }
+        }
+    }
+    Box(
+        Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .clickable(source, ripple(), role = Role.Button, onClickLabel = label) { if (repeated) repeated = false else { haptic(); step() } },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, label, tint = MaterialTheme.colorScheme.primary) }
+}
+
+/** Types an exact number; what is out of range goes to the nearest limit. */
+@Composable
+fun TypeValueDialog(label: String, value: Double, range: ClosedFloatingPointRange<Double>, onDismiss: () -> Unit, onValue: (Double) -> Unit) {
+    val shown = number(value, 3)
+    var text by remember { mutableStateOf(TextFieldValue(shown, TextRange(0, shown.length))) }
+    val focus = remember { FocusRequester() }
+    val typed = text.text.trim().replace(',', '.').toDoubleOrNull()
+    fun done() { typed?.let { onValue(it.coerceIn(range)) } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(label) },
+        text = {
+            OutlinedTextField(
+                text, { text = it }, singleLine = true, isError = typed == null, modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                supportingText = { Text("${number(range.start, 2)} – ${number(range.endInclusive, 2)}") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { done() }),
+            )
+        },
+        confirmButton = { TextButton(onClick = ::done, enabled = typed != null) { Text(stringResource(R.string.done)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** Thin track and a round thumb, like a knob. */
@@ -162,8 +255,9 @@ fun EnamelSlider(value: Double, range: ClosedFloatingPointRange<Double>, step: D
     Slider(
         state = state,
         onValueChange = {
-            val snapped = (it / step).roundToInt() * step
-            if (snapped != value) {
+            val snapped = (Math.round((it / step).roundToInt() * step * 1000) / 1000.0).coerceIn(range)
+            // What was typed or nudged between two notches stays until the thumb really moves
+            if (kotlin.math.abs(snapped - value) >= step / 2) {
                 haptic()
                 onChange(snapped)
             }

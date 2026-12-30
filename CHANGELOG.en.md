@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+- More ways to add recipes: a photo of a book or a screenshot (printed text is read on the phone), PDF, dictation, several links at once and files from Paprika, Mealie, Cooklang or Obsidian.
+- "To review": what you share with the app is saved right away and you check it later, next to the original.
+- "What should I cook today?": three suggestions based on what you like, the time and what you haven't made in a while.
+- Diary: every time you cook, with a photo, a note and a rating.
+- Cooking mode reads the steps aloud.
+- Collections, Week (and from there to the shopping list) and Pantry with what you always have.
+- "All ready at once": several dishes in one schedule, counted back from the time you eat.
+- Versions of a recipe, leaving the original alone.
+- Share a recipe as a file with its photos, and export them all as notes for Obsidian.
+- Widget with the recipe of the day and the next timer, and a timers button in quick settings.
+- Optional Haiku assistant, with your own Anthropic key: read difficult photos, translate, tidy up, adapt and invent recipes, and find out what went wrong with a dough. With a monthly spending cap.
+- Dough: every value adjusts in steps of 0.1. Hold − or + to go faster, or tap the number to type it.
+- Dough: automatic yeast gave far too little for cold doughs; it now matches the 0.4% reference for 2 to 4 days. Formulas you already saved don't change.
+- Neapolitan now starts from 2 to 4 days in the fridge.
+- "Ready by…" also works for the same day or the next one, with yeast estimated for those hours.
+- Importing links understands more sites: it finds the steps even when the page doesn't declare them, keeps the accents of older pages and reads amounts like "180 g / 6 oz" or "2 x 400 g".
+- Settings: choose whether Dough and Shopping go in the bottom bar or inside Tools.
+- Better with a screen reader: photos and switches have names, and touch areas are larger.
+- Fixed: "Undo" after deleting a recipe did not bring it back.
+
 ## [0.3.0] - 2026-12-28
 
 - Recipes are now plates: with their photo or, without one, a drawing of what they are.

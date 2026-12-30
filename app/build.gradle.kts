@@ -107,6 +107,8 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.coil.compose)
     implementation(libs.documentfile)
+    // Lee texto impreso en el teléfono; el lector lo pone Google Play y no suma al APK
+    implementation(libs.mlkit.text)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.room.testing)

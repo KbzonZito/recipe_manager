@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dev.martinvergara.recetas.core.units.VolumeSystem
 import dev.martinvergara.recetas.ui.Tab
@@ -34,6 +35,9 @@ enum class Hand { Right, Left }
 
 enum class Density { Comfortable, Compact }
 
+/** Tabs that can leave the bar. */
+val OptionalTabs = listOf(Tab.Dough, Tab.Shopping)
+
 enum class RecipeLayout { Grid, List }
 
 /** Cup used when a recipe says "cup" and its origin does not tell (240 ml US, 250 ml metric). */
@@ -48,6 +52,8 @@ data class AppSettings(
     val layout: RecipeLayout = RecipeLayout.List,
     /** What the app opens on. */
     val startTab: Tab = Tab.Recipes,
+    /** Tabs taken out of the bar; they wait in Tools. Recipes and Tools always stay. */
+    val hiddenTabs: Set<Tab> = emptySet(),
     val cup: CupSize = CupSize.Us,
     /** "≈ 1 tbsp" next to small volumes. */
     val spoonHints: Boolean = true,
@@ -60,6 +66,13 @@ data class AppSettings(
     val keepScreenOnCooking: Boolean = true,
     /** Dough calculator with flour blends, preferments, water temperature… */
     val advancedDough: Boolean = false,
+    /** Read each step aloud in cook mode. */
+    val readAloud: Boolean = false,
+    /** The most the assistant may spend in a month, in cents of a dollar. */
+    val aiCapCents: Int = 100,
+    /** Spent in [aiMonth] ("2026-12"), in millionths of a dollar. */
+    val aiSpent: Long = 0,
+    val aiMonth: String = "",
 )
 
 val LocalAppSettings = staticCompositionLocalOf { AppSettings() }
@@ -82,6 +95,7 @@ private object Keys {
     val density = stringPreferencesKey("density")
     val layout = stringPreferencesKey("layout")
     val startTab = stringPreferencesKey("start_tab")
+    val hiddenTabs = stringSetPreferencesKey("hidden_tabs")
     val cup = stringPreferencesKey("cup")
     val spoonHints = booleanPreferencesKey("spoon_hints")
     val haptics = booleanPreferencesKey("haptics")
@@ -90,6 +104,10 @@ private object Keys {
     val lastBackupAt = longPreferencesKey("last_backup_at")
     val keepScreenOn = booleanPreferencesKey("keep_screen_on")
     val advancedDough = booleanPreferencesKey("advanced_dough")
+    val readAloud = booleanPreferencesKey("read_aloud")
+    val aiCap = intPreferencesKey("ai_cap")
+    val aiSpent = longPreferencesKey("ai_spent")
+    val aiMonth = stringPreferencesKey("ai_month")
     /** Written since 0.2, when the app got its own colors (2); 3 since recipes are plates. */
     val look = intPreferencesKey("look")
 }
@@ -107,6 +125,7 @@ internal fun Preferences.read(): AppSettings {
         // Until 0.2 the grid was the default and got saved along with any other change
         layout = if ((this[Keys.look] ?: 0) < 3) d.layout else this[Keys.layout].toEnum(d.layout),
         startTab = this[Keys.startTab].toEnum(d.startTab),
+        hiddenTabs = OptionalTabs.filterTo(mutableSetOf()) { it.name in this[Keys.hiddenTabs].orEmpty() },
         cup = this[Keys.cup].toEnum(d.cup),
         spoonHints = this[Keys.spoonHints] ?: d.spoonHints,
         haptics = this[Keys.haptics] ?: d.haptics,
@@ -115,6 +134,10 @@ internal fun Preferences.read(): AppSettings {
         lastBackupAt = this[Keys.lastBackupAt] ?: 0,
         keepScreenOnCooking = this[Keys.keepScreenOn] ?: d.keepScreenOnCooking,
         advancedDough = this[Keys.advancedDough] ?: d.advancedDough,
+        readAloud = this[Keys.readAloud] ?: d.readAloud,
+        aiCapCents = this[Keys.aiCap] ?: d.aiCapCents,
+        aiSpent = this[Keys.aiSpent] ?: 0,
+        aiMonth = this[Keys.aiMonth].orEmpty(),
     )
 }
 
@@ -126,6 +149,7 @@ internal fun MutablePreferences.write(s: AppSettings) {
     this[Keys.density] = s.density.name
     this[Keys.layout] = s.layout.name
     this[Keys.startTab] = s.startTab.name
+    this[Keys.hiddenTabs] = s.hiddenTabs.map { it.name }.toSet()
     this[Keys.cup] = s.cup.name
     this[Keys.spoonHints] = s.spoonHints
     this[Keys.haptics] = s.haptics
@@ -134,6 +158,10 @@ internal fun MutablePreferences.write(s: AppSettings) {
     this[Keys.lastBackupAt] = s.lastBackupAt
     this[Keys.keepScreenOn] = s.keepScreenOnCooking
     this[Keys.advancedDough] = s.advancedDough
+    this[Keys.readAloud] = s.readAloud
+    this[Keys.aiCap] = s.aiCapCents
+    this[Keys.aiSpent] = s.aiSpent
+    this[Keys.aiMonth] = s.aiMonth
     this[Keys.look] = 3
 }
 

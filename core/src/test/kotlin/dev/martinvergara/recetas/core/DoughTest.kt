@@ -14,7 +14,9 @@ import dev.martinvergara.recetas.core.dough.SizeMode
 import dev.martinvergara.recetas.core.dough.StageKind
 import dev.martinvergara.recetas.core.dough.YeastType
 import dev.martinvergara.recetas.core.dough.backToBase
+import dev.martinvergara.recetas.core.dough.readyIn
 import dev.martinvergara.recetas.core.dough.needsAdvanced
+import dev.martinvergara.recetas.core.dough.withCurrentYeast
 import dev.martinvergara.recetas.core.dough.withGlutenFree
 import dev.martinvergara.recetas.core.dough.withYeast
 import dev.martinvergara.recetas.core.units.SourceUnit
@@ -55,6 +57,38 @@ class DoughTest {
         // Longer and colder always needs less yeast
         assertTrue(DoughCalculator.freshYeastPercent(48.0, 20.0, 0.0, 4.0) < day)
         assertTrue(DoughCalculator.freshYeastPercent(3.0, 22.0, 48.0, 4.0) < DoughCalculator.freshYeastPercent(3.0, 22.0, 0.0, 4.0))
+    }
+
+    /** The hours model must land on the reference (0.4 % active dry) for any dough that rests 2–4 days cold. */
+    @Test fun coldYeastMatchesTheReference() {
+        listOf(48.0, 72.0, 96.0).forEach { cold ->
+            val dry = DoughCalculator.freshYeastPercent(4.0, 21.0, cold, 4.0) * YeastType.ACTIVE_DRY.perFresh
+            assertEquals("$cold h", 0.4, dry, 0.03)
+        }
+        // A warmer fridge ferments more, so it needs less
+        assertTrue(DoughCalculator.freshYeastPercent(4.0, 21.0, 72.0, 8.0) < DoughCalculator.freshYeastPercent(4.0, 21.0, 72.0, 4.0))
+    }
+
+    /** Two 12" pizzas on doughguy.co: 270 g a ball, 320 g flour, 198 water, 1.3 yeast, 8 salt, 6 sugar, 11 oil. */
+    @Test fun twoTwelveInchPizzas() {
+        val p = pizza.copy(count = 2, diameterCm = 30.48)
+        val table = mapOf(LineKind.FLOUR to 320.0, LineKind.LIQUID to 198.0, LineKind.SALT to 8.0, LineKind.SUGAR to 6.0, LineKind.FAT to 11.0)
+        assertEquals(270.0, DoughCalculator.pieceWeight(p), 0.5)
+        // Their table adds up to 1 % more than the balls it announces; ours does not
+        table.forEach { (kind, g) -> assertEquals("$kind", g, grams(p, kind), maxOf(0.6, g * 0.011)) }
+        assertEquals(1.3, grams(p, LineKind.YEAST), 0.05)
+        assertEquals(1.3, grams(p.copy(autoYeast = true), LineKind.YEAST), 0.05)
+        // The Neapolitan rests the same way, so it takes the same yeast
+        assertEquals(0.4, DoughCalculator.yeastPercent(DoughStyle.NEAPOLITAN.defaults()), 0.0)
+    }
+
+    @Test fun oldDoughsGetTodaysYeast() {
+        val old = DoughParams(style = DoughStyle.NEAPOLITAN, count = 2, ballWeight = 270.0, yeastType = YeastType.ACTIVE_DRY)
+        assertEquals(0.6, grams(old, LineKind.YEAST), 0.1)
+        assertEquals(1.3, grams(old.withCurrentYeast(), LineKind.YEAST), 0.05)
+        assertEquals(2, old.withCurrentYeast().count)
+        val typed = old.copy(autoYeast = false, yeastPercent = 0.7)
+        assertEquals(0.7, DoughCalculator.yeastPercent(typed.withCurrentYeast()), 0.0)
     }
 
     @Test fun yeastTypes() {
@@ -167,6 +201,20 @@ class DoughTest {
         val changed = pizza.copy(diameterCm = 40.0, count = 7, thickness = 0.482, hydration = 70.0, fat = 0.0, coldHours = 48.0)
         val base = changed.backToBase()
         assertEquals(pizza.copy(diameterCm = 40.0, count = 7, thickness = 0.482, coldHours = 48.0), base)
+    }
+
+    @Test fun soonerTakesItsOwnYeast() {
+        val today = pizza.readyIn(0)
+        assertEquals(0.0, today.coldHours, 0.0)
+        assertTrue("same day ${today.yeastPercent}", today.yeastPercent in 0.3..0.45)
+        assertTrue("next day ${pizza.readyIn(1).yeastPercent}", pizza.readyIn(1).yeastPercent in 0.42..0.5)
+        // 2 to 4 days are the reference, however you get there
+        (2..4).forEach { assertEquals(0.4, today.readyIn(it).yeastPercent, 0.002) }
+        assertEquals(pizza.roomHours, today.readyIn(3).roomHours, 0.0)
+        // Half the yeast stays half the yeast, and base goes back to this day's
+        assertEquals(today.yeastPercent / 2, pizza.copy(yeastPercent = 0.2).readyIn(0).yeastPercent, 0.002)
+        assertEquals(today, today.copy(fat = 0.0, yeastPercent = 2.0).backToBase())
+        assertTrue(DoughSteps.of(today, DoughCalculator.calculate(today)).none { it.kind == DoughStepKind.COLD })
     }
 
     @Test fun removedIngredientsLeaveTheList() {

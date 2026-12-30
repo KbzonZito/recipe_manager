@@ -1,42 +1,35 @@
 package dev.martinvergara.recetas.ui.recipes
 
+import android.app.Activity
 import android.content.ClipboardManager
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,87 +42,65 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.martinvergara.recetas.Graph
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.martinvergara.recetas.R
-import dev.martinvergara.recetas.core.importer.ImportResult
-import dev.martinvergara.recetas.core.importer.RecipeImporter
+import dev.martinvergara.recetas.ai.Assistant
+import dev.martinvergara.recetas.core.importer.PageText
+import dev.martinvergara.recetas.intake.Intake
 import dev.martinvergara.recetas.net.Web
-import dev.martinvergara.recetas.settings.LocalAppSettings
-import dev.martinvergara.recetas.ui.Drafts
-import dev.martinvergara.recetas.ui.EditRoute
-import dev.martinvergara.recetas.ui.ImportInfo
+import dev.martinvergara.recetas.ui.InboxRoute
 import dev.martinvergara.recetas.ui.Navigator
 import dev.martinvergara.recetas.ui.components.EnamelPanel
+import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.components.PanelOverlap
-import dev.martinvergara.recetas.ui.components.decimalSeparator
-import dev.martinvergara.recetas.ui.components.isSpanish
-import kotlinx.coroutines.Dispatchers
+import dev.martinvergara.recetas.ui.components.locale
+import dev.martinvergara.recetas.ui.intake.ReadButtons
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** One field for a link, several, or the text of a recipe, typed, pasted or said. */
 @Composable
-fun ImportScreen(initial: String, pasteMode: Boolean, navigator: Navigator) {
+fun ImportScreen(initial: String, textMode: Boolean, dictate: Boolean, navigator: Navigator) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val settings = LocalAppSettings.current
-    val spanish = isSpanish()
-    val decimal = decimalSeparator()
-    val sharedUrl = remember(initial) { Web.firstUrl(initial) }
-    // Shared text that is not just a link is a recipe to read
-    var textMode by rememberSaveable { mutableStateOf(pasteMode || (initial.isNotBlank() && (sharedUrl == null || initial.length > sharedUrl.length + 80))) }
-    var url by rememberSaveable { mutableStateOf(sharedUrl ?: "") }
-    var text by rememberSaveable { mutableStateOf(if (textMode) initial else "") }
-    var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<Int?>(null) }
+    val snacks = LocalSnacks.current
+    val language = locale().toLanguageTag()
+    val assistant by Assistant.ready.collectAsStateWithLifecycle()
+    var text by rememberSaveable { mutableStateOf(initial) }
+    var adding by remember { mutableStateOf(false) }
+    var asked by rememberSaveable { mutableStateOf(!dictate) }
+    val noVoice = stringResource(R.string.no_voice)
+    val hint = stringResource(R.string.dictate_prompt)
 
     // Offer the clipboard's link when opened empty
     LaunchedEffect(Unit) {
-        if (url.isEmpty() && !textMode) {
+        if (text.isEmpty() && !textMode) {
             val clip = context.getSystemService(ClipboardManager::class.java).primaryClip
-            val clipText = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString().orEmpty()
-            Web.firstUrl(clipText)?.let { url = it }
+            Web.firstUrl(clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString().orEmpty())?.let { text = it }
         }
     }
 
-    fun openEditor(result: ImportResult, photos: List<String>) {
-        val draft = Graph.recipes.draftFrom(result.recipe, photos, spanish, decimal)
-        val key = Drafts.put(draft, ImportInfo(result.convertedLines.size, result.approximateLines))
-        navigator.replace(EditRoute(draftKey = key))
+    val ears = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val said = if (result.resultCode == Activity.RESULT_OK) result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() else null
+        if (said != null) text = (listOf(text.trimEnd()).filter { it.isNotEmpty() } + PageText.fromSpeech(said)).joinToString("\n")
     }
-
-    fun importUrl() {
-        val target = url.trim().let { if (it.startsWith("http")) it else "https://$it" }
-        loading = true
-        error = null
-        scope.launch {
-            try {
-                val html = Web.text(target)
-                val result = withContext(Dispatchers.Default) { RecipeImporter.fromHtml(html, target, settings.cup.system) }
-                if (result == null) {
-                    error = R.string.import_no_recipe
-                } else {
-                    val photo = result.recipe.imageUrls.firstOrNull()?.let { img ->
-                        runCatching { Graph.photos.fromBytes(Web.bytes(img)) }.getOrNull()
-                    }
-                    openEditor(result, listOfNotNull(photo))
-                }
-            } catch (e: Web.HttpError) {
-                error = if (e.code == 403 || e.code == 429) R.string.import_blocked else R.string.import_failed
-            } catch (e: Exception) {
-                error = R.string.import_failed
-            } finally {
-                loading = false
-            }
-        }
+    fun listen() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, hint)
+        runCatching { ears.launch(intent) }.onFailure { scope.launch { snacks.show(noVoice) } }
     }
+    LaunchedEffect(Unit) { if (!asked) { asked = true; listen() } }
 
-    fun importText() {
+    val lines = text.lines().filter { it.isNotBlank() }
+    val links = if (lines.isNotEmpty() && lines.all { Web.firstUrl(it) != null && Intake.linkIn(it) != null }) Web.urls(text) else emptyList()
+
+    fun read(withAssistant: Boolean) {
+        adding = true
         scope.launch {
-            val result = withContext(Dispatchers.Default) { RecipeImporter.fromText(text, settings.cup.system) }
-            openEditor(result, emptyList())
+            val ids = if (links.isNotEmpty()) links.map { Intake.addText(it, withAssistant) } else listOf(Intake.addText(text, withAssistant))
+            navigator.replace(InboxRoute(ids.singleOrNull() ?: 0))
         }
     }
 
@@ -142,60 +113,30 @@ fun ImportScreen(initial: String, pasteMode: Boolean, navigator: Navigator) {
                 IconButton(onClick = navigator::back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
                 Text(stringResource(R.string.import_recipe), style = MaterialTheme.typography.titleLarge)
             }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(selected = !textMode, onClick = { textMode = false; error = null }, shape = SegmentedButtonDefaults.itemShape(0, 2), icon = { Icon(Icons.Rounded.Link, null, Modifier.size(18.dp)) }) {
-                    Text(stringResource(R.string.from_link))
-                }
-                SegmentedButton(selected = textMode, onClick = { textMode = true; error = null }, shape = SegmentedButtonDefaults.itemShape(1, 2), icon = { Icon(Icons.Rounded.ContentPaste, null, Modifier.size(18.dp)) }) {
-                    Text(stringResource(R.string.from_text))
-                }
-            }
-            AnimatedContent(textMode, label = "mode") { paste ->
-                if (!paste) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            url, { url = it; error = null }, label = { Text(stringResource(R.string.recipe_url)) },
-                            placeholder = { Text("https://…") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        )
-                        Text(stringResource(R.string.import_link_explain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            text, { text = it }, label = { Text(stringResource(R.string.recipe_text)) },
-                            placeholder = { Text(stringResource(R.string.recipe_text_placeholder)) },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 280.dp),
-                        )
-                        Text(stringResource(R.string.import_text_explain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            AnimatedVisibility(error != null) {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.errorContainer) {
-                    Column(Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                            Spacer(Modifier.width(8.dp))
-                            Text(error?.let { stringResource(it) }.orEmpty(), color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.weight(1f))
-                        }
-                        TextButton(onClick = { textMode = true; error = null }) { Text(stringResource(R.string.paste_text_instead)) }
-                    }
-                }
-            }
+            OutlinedTextField(
+                text, { text = it }, label = { Text(stringResource(if (textMode) R.string.recipe_text else R.string.recipe_links)) },
+                placeholder = { Text(if (textMode) stringResource(R.string.recipe_text_placeholder) else "https://…") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = if (textMode) 280.dp else 120.dp),
+            )
+            Text(
+                stringResource(if (links.size > 1) R.string.import_many_explain else if (textMode) R.string.import_text_explain else R.string.import_link_explain),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         EnamelPanel {
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (loading) {
-                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.importing))
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val ok = text.isNotBlank() && !adding
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (textMode) FilledTonalIconButton(onClick = ::listen, modifier = Modifier.size(56.dp)) { Icon(Icons.Rounded.Mic, stringResource(R.string.add_dictate)) }
+                    if (links.isEmpty() && textMode) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { ReadButtons(ok, assistant, stringResource(R.string.sends_text)) { read(it) } }
+                    } else {
+                        // A page with recipe data needs nobody's help; the assistant is offered when there is none
+                        Button(onClick = { read(false) }, enabled = ok, modifier = Modifier.weight(1f).height(56.dp)) {
+                            Text(if (links.size > 1) stringResource(R.string.import_n, links.size) else stringResource(R.string.import_action), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                Button(
-                    onClick = { if (textMode) importText() else importUrl() },
-                    enabled = !loading && (if (textMode) text.isNotBlank() else url.isNotBlank()),
-                ) { Text(stringResource(if (textMode) R.string.analyze else R.string.import_action)) }
             }
         }
     }

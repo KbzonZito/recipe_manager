@@ -1,6 +1,7 @@
 package dev.martinvergara.recetas
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -11,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -62,10 +64,20 @@ class MainActivity : AppCompatActivity() {
         handle(intent)
     }
 
+    /** Only what another app hands over: a file path could point inside this one. */
+    private fun foreign(uri: Uri) = uri.scheme == "content" && uri.authority != "$packageName.files"
+
     private fun handle(intent: Intent?) {
         intent ?: return
         request = when {
-            intent.action == Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let { AppRequest.Import(it) }
+            intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE -> {
+                val files = if (intent.action == Intent.ACTION_SEND) listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+                else IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+                val mine = files.filter { foreign(it) }
+                if (mine.isNotEmpty()) AppRequest.Files(mine) else intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { AppRequest.Import(it) }
+            }
+            intent.data?.scheme == "recetario" && intent.data?.host == "recipe" -> intent.data?.lastPathSegment?.toLongOrNull()?.let { AppRequest.Recipe(it) }
+            intent.action == Intent.ACTION_VIEW && intent.data?.let { foreign(it) } == true -> AppRequest.Files(listOf(intent.data!!))
             intent.getBooleanExtra(Timers.EXTRA_OPEN_TIMERS, false) -> AppRequest.Timers
             intent.data?.host == "dough" -> AppRequest.Dough
             intent.data?.host == "timers" -> AppRequest.Timers

@@ -114,6 +114,30 @@ object IngredientParser {
             unit = foundUnit
             text = rest
             if (amount == null) amount = 1.0
+            // "8 cucharadas soperas", "1 cucharada de postre" (10 ml), "1 cucharadita de café"
+            spoonKind.find(text)?.takeIf { unit == SourceUnit.TABLESPOON || unit == SourceUnit.TEASPOON }?.let { m ->
+                if (unit == SourceUnit.TABLESPOON && m.value.contains("postre", ignoreCase = true)) {
+                    unit = SourceUnit.TEASPOON
+                    amount = amount?.times(2)
+                    amountMax = amountMax?.times(2)
+                }
+                text = text.substring(m.range.last + 1).trim()
+            }
+            // "180 g / 6 oz pasta", "1 cup / 250 ml passata": the same amount twice, and the metric one is exact
+            otherUnit.find(text)?.let { m ->
+                val (second, after) = takeUnit(text.substring(m.range.last + 1).trim())
+                if (second != null) {
+                    if (unit?.isForeign == true && !second.isForeign) {
+                        amount = parseNumber(m.groupValues[1])
+                        amountMax = m.groupValues[2].takeIf { it.isNotEmpty() }?.let(::parseNumber)
+                        unit = second
+                    }
+                    text = after
+                }
+            }
+        } else if (amount != null) {
+            // "2 x 400g cans": two of them; "8count mandarins"
+            text = text.replace(Regex("""^(?:[x×]\s*(?=\d)|(?:count|ct)\b\s*)""", RegexOption.IGNORE_CASE), "")
         }
         text = text.replace(Regex("""^(?:de|del|of)\s+""", RegexOption.IGNORE_CASE), "")
 
@@ -122,9 +146,9 @@ object IngredientParser {
         var note = ""
         if (parenMetric != null) name = name.replace(parenMetric.value, " ")
         tasteMatch?.let { t -> name = name.replace(Regex(Regex.escape(t), RegexOption.IGNORE_CASE), " ") }
-        Regex("""\(([^)]*)\)""").find(name)?.let {
-            note = it.groupValues[1].trim()
-            name = name.replace(it.value, " ")
+        parenthesis(name)?.let { range ->
+            note = name.substring(range).removeSurrounding("(", ")").trim().removeSurrounding("(", ")").trim(' ', ',', ';')
+            name = name.replaceRange(range, " ")
         }
         if (name.contains(',')) {
             val extra = name.substringAfter(',').trim()
@@ -162,6 +186,20 @@ object IngredientParser {
         return ParsedIngredient(metric, mu, name, note, max, original, converted = u.isForeign, approximate = approximate, catalogId = catalog?.id)
     }
 
+    private val spoonKind = Regex("""^(?:(?:de\s+)?(?:postre|caf[eé]|t[eé])(?=\s+de\s)|soperas?\b|rasas?\b|colmadas?\b)""", RegexOption.IGNORE_CASE)
+    private val otherUnit = Regex("""^/\s*$number(?:\s*[-–—]\s*$number)?""")
+
+    /** The first parenthesis with everything in it, others included: "(whole (or 1/2 tsp paste))". */
+    private fun parenthesis(s: String): IntRange? {
+        val start = s.indexOf('(').takeIf { it >= 0 } ?: return null
+        var depth = 0
+        for (i in start until s.length) {
+            if (s[i] == '(') depth++
+            if (s[i] == ')' && --depth == 0) return start..i
+        }
+        return null
+    }
+
     private val unitAliasesByLength = SourceUnit.aliases.keys.sortedByDescending { it.length }
 
     private fun takeUnit(text: String): Pair<SourceUnit?, String> {
@@ -172,11 +210,11 @@ object IngredientParser {
             val end = alias.length
             val next = plain.getOrNull(end)
             // Whole word only; a dot after an abbreviation is fine ("cda.", "oz.")
-            if (next == null || next == ' ' || next == '.' || next == ',' || next == ')') {
+            if (next == null || next == ' ' || next == '.' || next == ',' || next == ')' || next == '+') {
                 // Single letters are units only when something follows ("1 c flour", not "1 c")
                 if (alias.length == 1 && (next == null || text.length <= 2)) continue
                 var rest = text.substring(end)
-                rest = rest.trimStart('.', ' ', ',')
+                rest = rest.trimStart('.', ' ', ',', '+')
                 return SourceUnit.aliases[alias] to rest
             }
         }

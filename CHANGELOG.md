@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+- Agregar recetas de más formas: foto de un libro o una captura (lee letra impresa en el teléfono), PDF, dictado, varios links a la vez y archivos de Paprika, Mealie, Cooklang u Obsidian.
+- "Por revisar": lo que compartes con la app queda guardado al tiro y lo revisas después, con el original al lado.
+- "¿Qué cocino hoy?": tres propuestas según lo que te gusta, el tiempo y lo que hace rato no haces.
+- Diario: cada vez que cocinas, con foto, nota y puntaje.
+- El modo cocina lee los pasos en voz alta.
+- Colecciones, Semana (y de ahí a la lista de compras) y Despensa con lo que siempre tienes.
+- "Todo listo a la vez": varios platos en un solo horario, contado hacia atrás desde la hora de comer.
+- Versiones de una receta, sin tocar la original.
+- Compartir una receta como archivo con sus fotos, y exportar todas como notas para Obsidian.
+- Widget con la receta del día y el próximo temporizador, y botón de temporizadores en los ajustes rápidos.
+- Asistente Haiku opcional, con tu propia key de Anthropic: leer fotos difíciles, traducir, ordenar, adaptar e inventar recetas, y ver qué le pasó a una masa. Con tope de gasto mensual.
+- Masas: todos los valores se ajustan de a 0,1. Mantén presionado − o + para ir más rápido, o toca el número para escribirlo.
+- Masas: la levadura automática daba muy poca en masas frías; ahora coincide con la referencia de 0,4 % para 2 a 4 días. Las fórmulas que ya guardaste no cambian.
+- La napolitana ahora parte con 2 a 4 días de frío.
+- "¿Para cuándo?" también sirve para el mismo día o el siguiente, con una levadura estimada para esas horas.
+- Importar links entiende más sitios: encuentra los pasos aunque la página no los declare, conserva las tildes de páginas antiguas y lee cantidades como "180 g / 6 oz" o "2 x 400 g".
+- Ajustes: elige si Masas y Compras van en la barra de abajo o dentro de Herramientas.
+- Mejor con lector de pantalla: fotos e interruptores con nombre, y zonas de toque más grandes.
+- Corregido: "Deshacer" después de borrar una receta no la recuperaba.
+
 ## [0.3.0] - 2026-12-28
 
 - Las recetas ahora son platos: con su foto o, si no tienen, con un dibujo de lo que son.

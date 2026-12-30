@@ -54,6 +54,12 @@ data class DoughParams(
     /** Yeast as % of flour, in [yeastType] units; used when [autoYeast] is off. */
     val yeastPercent: Double = 0.2,
     val autoYeast: Boolean = true,
+    /**
+     * How [autoYeast] counts the hours in the fridge. 1: as a slow room (up to 0.3; far too little yeast);
+     * 2: matched to the 0.4 % dry yeast of a 2–4 day dough. Formulas saved before 0.4 have no field and keep 1,
+     * so they weigh the same as when they were saved.
+     */
+    val yeastModel: Int = 1,
     /** Fine-tuning of the yeast estimate (1 = model, 0.5 = half the yeast…). */
     val yeastFactor: Double = 1.0,
     val roomHours: Double = 8.0,
@@ -106,8 +112,8 @@ object DoughCalculator {
      * Neapolitan rule). Activity doubles every [DOUBLING_C] °C. It is an estimate: the UI says so and
      * offers [DoughParams.yeastFactor] to tune it to the user's kitchen.
      */
-    fun freshYeastPercent(roomHours: Double, roomTempC: Double, coldHours: Double, coldTempC: Double): Double {
-        val effective = roomHours * activity(roomTempC) + coldHours * activity(coldTempC)
+    fun freshYeastPercent(roomHours: Double, roomTempC: Double, coldHours: Double, coldTempC: Double, model: Int = 2): Double {
+        val effective = roomHours * activity(roomTempC) + coldHours * if (model >= 2) coldActivity(coldTempC) else activity(coldTempC)
         if (effective <= 0) return 0.0
         return (A / effective.pow(P)).coerceIn(0.02, 4.0)
     }
@@ -118,6 +124,15 @@ object DoughCalculator {
     const val DOUBLING_C = 6.5
 
     fun activity(tempC: Double): Double = 2.0.pow((tempC - REFERENCE_C) / DOUBLING_C)
+
+    /**
+     * In the fridge yeast nearly stops, so a cold dough needs almost the yeast of its hours outside.
+     * Set so that 4 h at 21 °C plus 72 h at 4 °C give 1 % fresh = 0.4 % active dry, the reference for 2–4 days.
+     */
+    fun coldActivity(tempC: Double): Double = (COLD_AT_4 * 2.0.pow((tempC - 4) / COLD_DOUBLING_C)).coerceAtMost(activity(tempC))
+
+    private const val COLD_AT_4 = 0.0070
+    private const val COLD_DOUBLING_C = 2.0
 
     /** A gluten-free base needs more dough for the same size. */
     const val GLUTEN_FREE_WEIGHT = 1.17
@@ -137,7 +152,7 @@ object DoughCalculator {
 
     fun yeastPercent(p: DoughParams): Double = when {
         p.yeastType == YeastType.NONE || p.yeastType == YeastType.SOURDOUGH -> 0.0
-        p.autoYeast -> freshYeastPercent(p.roomHours, p.roomTempC, p.coldHours, p.coldTempC) * p.yeastType.perFresh * p.yeastFactor
+        p.autoYeast -> freshYeastPercent(p.roomHours, p.roomTempC, p.coldHours, p.coldTempC, p.yeastModel) * p.yeastType.perFresh * p.yeastFactor
         else -> p.yeastPercent
     }
 

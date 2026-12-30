@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import dev.martinvergara.recetas.Graph
 import dev.martinvergara.recetas.core.dough.DoughParams
 import dev.martinvergara.recetas.core.dough.DoughStyle
+import dev.martinvergara.recetas.core.dough.withCurrentYeast
 import kotlinx.serialization.json.Json
 
 private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -37,8 +38,10 @@ object DoughSession {
         formulaId = prefs.getLong("formula_id", -1).takeIf { it >= 0 }
         formulaName = prefs.getString("formula_name", "").orEmpty()
         // 0.1 opened on an untouched Neapolitan; the app now opens on Pizza. Anything changed or saved stays.
-        if (!prefs.contains("since") && formulaId == null && params == DoughStyle.NEAPOLITAN.defaults()) params = DoughStyle.PIZZA.defaults()
-        prefs.edit().putInt("since", 2).apply()
+        if (!prefs.contains("since") && formulaId == null && params.style == DoughStyle.NEAPOLITAN && params.count == 4 && params.ballWeight == 250.0) params = DoughStyle.PIZZA.defaults()
+        if (prefs.getInt("since", 0) < 3 && formulaId == null) params = params.withCurrentYeast()
+        prefs.edit().putInt("since", 3).apply()
+        persist()
     }
 
     fun update(p: DoughParams) {

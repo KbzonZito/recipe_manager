@@ -1,5 +1,8 @@
 package dev.martinvergara.recetas.ui.recipes
 
+import dev.martinvergara.recetas.plan.missing
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -15,6 +18,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,12 +48,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FileOpen
+import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Kitchen
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
@@ -74,6 +84,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -83,6 +94,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -97,11 +109,12 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import dev.martinvergara.recetas.Graph
 import dev.martinvergara.recetas.R
+import dev.martinvergara.recetas.ai.Assistant
 import dev.martinvergara.recetas.core.drawing.PlateDrawing
-import dev.martinvergara.recetas.core.parse.IngredientParser
 import dev.martinvergara.recetas.core.shopping.Shopping
 import dev.martinvergara.recetas.core.units.normalize
 import dev.martinvergara.recetas.data.RecipeCard
+import dev.martinvergara.recetas.plan.suggestions
 import dev.martinvergara.recetas.settings.AppSettings
 import dev.martinvergara.recetas.settings.Density
 import dev.martinvergara.recetas.settings.Hand
@@ -109,11 +122,14 @@ import dev.martinvergara.recetas.settings.LocalAppSettings
 import dev.martinvergara.recetas.settings.RecipeLayout
 import dev.martinvergara.recetas.ui.EditRoute
 import dev.martinvergara.recetas.ui.ImportRoute
+import dev.martinvergara.recetas.ui.InboxRoute
 import dev.martinvergara.recetas.ui.Navigator
+import dev.martinvergara.recetas.ui.ScanRoute
 import dev.martinvergara.recetas.ui.TimersRoute
 import dev.martinvergara.recetas.ui.components.EmptyState
 import dev.martinvergara.recetas.ui.components.EnamelPanel
 import dev.martinvergara.recetas.ui.components.LocalPlateTravel
+import dev.martinvergara.recetas.ui.components.LocalSnacks
 import dev.martinvergara.recetas.ui.components.PanelOverlap
 import dev.martinvergara.recetas.ui.components.PillChoice
 import dev.martinvergara.recetas.ui.components.PillField
@@ -123,11 +139,14 @@ import dev.martinvergara.recetas.ui.components.TimerPill
 import dev.martinvergara.recetas.ui.components.minutesText
 import dev.martinvergara.recetas.ui.components.rememberHaptic
 import dev.martinvergara.recetas.ui.components.travels
+import dev.martinvergara.recetas.ui.openFiles
+import dev.martinvergara.recetas.ui.plan.TodayPlates
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 enum class Sort { Recent, Alphabetical, MostCooked, Rating }
 
@@ -148,6 +167,22 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
     var showAdd by remember { mutableStateOf(false) }
     var showView by remember { mutableStateOf(false) }
     var showWhat by remember { mutableStateOf(false) }
+    var showCreate by remember { mutableStateOf(false) }
+    val waiting by remember { Graph.db.inbox().count() }.collectAsStateWithLifecycle(0)
+    val assistant by Assistant.ready.collectAsStateWithLifecycle()
+    val pantryItems by remember { Graph.db.plan().observePantry() }.collectAsStateWithLifecycle(emptyList())
+    val pantry = remember(pantryItems) { pantryItems.map { it.name } }
+    val collections by remember { Graph.db.plan().observeCollections() }.collectAsStateWithLifecycle(emptyList())
+    val members by remember { Graph.db.plan().observeMembers() }.collectAsStateWithLifecycle(emptyList())
+    var collection by rememberSaveable { mutableStateOf<Long?>(null) }
+    val inCollection = remember(members, collection) { collection?.let { c -> members.filter { it.collectionId == c }.map { it.recipeId }.toSet() } }
+    LaunchedEffect(collections) { if (collections.isNotEmpty() && collections.none { it.id == collection }) collection = null }
+    val scope = rememberCoroutineScope()
+    val snacks = LocalSnacks.current
+    val notRecipe = stringResource(R.string.file_not_recipe)
+    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) scope.launch { openFiles(uris, navigator) { snacks.show(notRecipe) } }
+    }
 
     val compact = settings.density == Density.Compact
 
@@ -155,9 +190,12 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
 
     val all = cards.orEmpty()
     val allTags = remember(all) { all.flatMap { it.tags }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key } }
-    val haveKeys = have.map { normalize(it) }
-    val shown = remember(all, matches, quick.toList(), tags.toList(), sort, haveKeys) {
+    // What was said, plus what is always there
+    val haveKeys = if (have.isEmpty()) emptyList() else have + pantry
+    val today = remember(all, pantry) { if (all.size < 4) emptyList() else suggestions(all, pantry) }
+    val shown = remember(all, matches, quick.toList(), tags.toList(), sort, haveKeys, inCollection) {
         all.asSequence()
+            .filter { inCollection == null || it.recipe.id in inCollection }
             .filter { matches == null || it.recipe.id in matches!! }
             .filter { c -> tags.all { it in c.tags } }
             .filter { c ->
@@ -188,7 +226,7 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
     LaunchedEffect(landed, shown) {
         val index = shown.indexOfFirst { it.recipe.id == landed }
         // Not right at the top edge: the clock is there
-        if (index == 0) grid.scrollToItem(0) else if (index > 0) grid.scrollToItem(index + 1, -400)
+        if (index == 0 && today.isEmpty()) grid.scrollToItem(0) else if (index >= 0) grid.scrollToItem(index + if (today.isEmpty()) 1 else 2, -400)
     }
 
     val list: @Composable (Modifier) -> Unit = { modifier ->
@@ -213,6 +251,9 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
                     }
                 }
 
+                if (today.isNotEmpty() && query.isBlank() && have.isEmpty() && quick.isEmpty() && tags.isEmpty() && collection == null) {
+                    item(span = { GridItemSpan(maxLineSpan) }) { TodayPlates(all, today) { navigator.openRecipe(it) } }
+                }
                 if (cards != null && all.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) { NoRecipes() }
                 } else if (cards != null && shown.isEmpty()) {
@@ -238,8 +279,10 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
             EnamelPanel {
                 Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
                     TimerPill { navigator.open(TimersRoute) }
-                    AnimatedVisibility(have.isNotEmpty() || quick.isNotEmpty() || tags.isNotEmpty()) {
+                    AnimatedVisibility(have.isNotEmpty() || quick.isNotEmpty() || tags.isNotEmpty() || collection != null || waiting > 0) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (waiting > 0) item { AssistChip(onClick = { navigator.open(InboxRoute()) }, label = { Text(pluralStringResource(R.plurals.to_review_n, waiting, waiting)) }, leadingIcon = { Icon(Icons.Rounded.Inbox, null, Modifier.size(18.dp)) }) }
+                            collections.firstOrNull { it.id == collection }?.let { c -> item { ActiveChip(c.name) { collection = null } } }
                             if (have.isNotEmpty()) item { ActiveChip(stringResource(R.string.with_n_ingredients, have.size)) { have.clear() } }
                             items(quick.toList()) { q -> ActiveChip(stringResource(quickLabel(q))) { quick.remove(q) } }
                             items(tags.toList()) { t -> ActiveChip("#$t") { tags.remove(t) } }
@@ -279,16 +322,23 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
     }
 
     if (showAdd) {
-        ModalBottomSheet(onDismissRequest = { showAdd = false }) {
-            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ModalBottomSheet(onDismissRequest = { showAdd = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.add_recipe), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
                 fun go(route: NavKey) {
                     showAdd = false
                     navigator.open(route)
                 }
-                AddPill(Icons.Rounded.ContentPaste, stringResource(R.string.add_text), stringResource(R.string.import_text_hint)) { go(ImportRoute(pasteMode = true)) }
-                AddPill(Icons.Rounded.Link, stringResource(R.string.add_link), stringResource(R.string.add_link_hint)) { go(ImportRoute()) }
+                if (waiting > 0) {
+                    FilledTonalButton(onClick = { go(InboxRoute()) }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(pluralStringResource(R.plurals.to_review_n, waiting, waiting), style = MaterialTheme.typography.titleMedium) }
+                }
+                if (assistant) AddPill(Icons.Rounded.AutoAwesome, stringResource(R.string.add_create), stringResource(R.string.add_create_hint)) { showAdd = false; showCreate = true }
                 AddPill(Icons.Rounded.Edit, stringResource(R.string.add_write), stringResource(R.string.add_write_hint)) { go(EditRoute()) }
+                AddPill(Icons.Rounded.Mic, stringResource(R.string.add_dictate), stringResource(R.string.add_dictate_hint)) { go(ImportRoute(pasteMode = true, dictate = true)) }
+                AddPill(Icons.Rounded.ContentPaste, stringResource(R.string.add_text), stringResource(R.string.import_text_hint)) { go(ImportRoute(pasteMode = true)) }
+                AddPill(Icons.Rounded.FileOpen, stringResource(R.string.add_file), stringResource(R.string.add_file_hint)) { showAdd = false; files.launch(arrayOf("*/*")) }
+                AddPill(Icons.Rounded.Link, stringResource(R.string.add_link), stringResource(R.string.add_link_hint)) { go(ImportRoute()) }
+                AddPill(Icons.Rounded.PhotoCamera, stringResource(R.string.add_photos), stringResource(R.string.add_photos_hint)) { go(ScanRoute(camera = true)) }
             }
         }
     }
@@ -309,6 +359,10 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
                         },
                         label = { Text(if (f is Quick) stringResource(quickLabel(f)) else "#$f") },
                     )
+                }
+                if (collections.isNotEmpty()) {
+                    label(R.string.collections)
+                    FlowChips(collections) { c -> FilterChip(selected = c.id == collection, onClick = { haptic(); collection = if (c.id == collection) null else c.id }, label = { Text(c.name) }) }
                 }
                 label(R.string.sort)
                 Sort.entries.chunked(2).forEach { pair ->
@@ -331,8 +385,9 @@ fun RecipesScreen(navigator: Navigator, onUpdateSettings: ((AppSettings) -> AppS
     }
 
     if (showWhat) {
-        WhatToCookSheet(have, all, onDismiss = { showWhat = false })
+        WhatToCookSheet(have, all, onCreate = if (assistant) ({ showWhat = false; showCreate = true }) else null, onDismiss = { showWhat = false })
     }
+    if (showCreate) CreateSheet((have + pantry).distinct(), navigator) { showCreate = false }
 }
 
 /** An empty plate: the add button under it says the rest. */
@@ -387,15 +442,9 @@ private fun Modifier.settles(landing: Boolean, onLanded: () -> Unit): Modifier {
     return graphicsLayer { scaleX = scale.value; scaleY = scale.value; alpha = if (waiting) 0f else 1f }
 }
 
-/** Ingredients of a recipe not covered by what the user has (staples and "to taste" don't count). */
-private fun missing(card: RecipeCard, have: List<String>): List<String> =
-    card.ingredientNames.zip(card.ingredientKeys).filter { (name, key) ->
-        !Shopping.isStaple(name) && have.none { h -> normalize(name).contains(h) || key == IngredientParser.key(h) }
-    }.map { it.first }.distinct()
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WhatToCookSheet(have: MutableList<String>, cards: List<RecipeCard>, onDismiss: () -> Unit) {
+private fun WhatToCookSheet(have: MutableList<String>, cards: List<RecipeCard>, onCreate: (() -> Unit)?, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val suggestions = remember(cards) {
         cards.flatMap { it.ingredientNames }.filter { !Shopping.isStaple(it) }.groupingBy { normalize(it) }.eachCount()
@@ -425,6 +474,7 @@ private fun WhatToCookSheet(have: MutableList<String>, cards: List<RecipeCard>, 
             Row {
                 TextButton(onClick = { have.clear() }) { Text(stringResource(R.string.clear)) }
                 Spacer(Modifier.weight(1f))
+                if (onCreate != null) TextButton(onClick = onCreate) { Text(stringResource(R.string.create_action)) }
                 FilledTonalButton(onClick = onDismiss) { Text(stringResource(R.string.done)) }
             }
         }

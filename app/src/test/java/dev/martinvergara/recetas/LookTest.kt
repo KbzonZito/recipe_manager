@@ -79,8 +79,9 @@ class LookTest {
         val p = mutablePreferencesOf(intPreferencesKey("look") to 2, layout to "Grid", accent to "Plum")
         assertEquals(RecipeLayout.List, p.read().layout)
         assertEquals(Accent.Plum, p.read().accent)
-        p.write(p.read().copy(layout = RecipeLayout.Grid, startTab = Tab.Dough))
+        p.write(p.read().copy(layout = RecipeLayout.Grid, startTab = Tab.Dough, hiddenTabs = setOf(Tab.Shopping)))
         assertEquals(RecipeLayout.Grid, p.read().layout)
         assertEquals(Tab.Dough, p.read().startTab)
+        assertEquals(setOf(Tab.Shopping), p.read().hiddenTabs)
     }
 }
