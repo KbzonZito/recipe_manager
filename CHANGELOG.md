@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
 - Agregar recetas de más formas: foto de un libro o una captura (lee letra impresa en el teléfono), PDF, dictado, varios links a la vez y archivos de Paprika, Mealie, Cooklang u Obsidian.
 - "Por revisar": lo que compartes con la app queda guardado al tiro y lo revisas después, con el original al lado.
 - "¿Qué cocino hoy?": tres propuestas según lo que te gusta, el tiempo y lo que hace rato no haces.

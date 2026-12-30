@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
 - More ways to add recipes: a photo of a book or a screenshot (printed text is read on the phone), PDF, dictation, several links at once and files from Paprika, Mealie, Cooklang or Obsidian.
 - "To review": what you share with the app is saved right away and you check it later, next to the original.
 - "What should I cook today?": three suggestions based on what you like, the time and what you haven't made in a while.
